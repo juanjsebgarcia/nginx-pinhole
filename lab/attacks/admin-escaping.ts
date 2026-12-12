@@ -72,7 +72,9 @@ interface Found {
 // Every place a marker appears in a page, and how it came out.
 const findMarkers = (body: string): Found[] => {
     const found: Found[] = [];
-    for (const match of body.matchAll(/phx([a-z0-9]+)/g)) {
+    // a marker never follows a letter, digit, `-` or `_`; the panel's random
+    // values (form tokens, nonces) are base64url and may hold "phx" by chance
+    for (const match of body.matchAll(/(?<![\w-])phx([a-z0-9]+)/g)) {
         const id = match[1] ?? '';
         const rest = body.slice(match.index);
         const snippet = rest.slice(0, 70).replace(/\s+/g, ' ');
