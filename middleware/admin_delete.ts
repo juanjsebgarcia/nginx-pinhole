@@ -6,8 +6,8 @@ import { readForm } from '../lib/form.ts';
 import { sendUnsaved } from './admin_unsaved.ts';
 
 // Removes one address from a whitelist, or empties a whole site. The forms of
-// the admin pages send their fields in the body; the same fields in the query
-// are still understood.
+// the admin pages send their fields in the body; the same fields other than
+// the token are still understood in the query.
 export const adminDelete =
     (ctx: AdminContext): AppHandler =>
     async (req, res) => {
@@ -25,7 +25,10 @@ export const adminDelete =
         }
         const form = await readForm(req);
         const field = (name: string): string | null => form?.get(name) ?? url.searchParams.get(name);
-        if (!ctx.isValidToken(field('token') ?? '')) {
+        // The token is taken from the body alone: an address with the token in
+        // it ends up in logs, history and Referer headers, where it can be
+        // read and replayed.
+        if (!ctx.isValidToken(form?.get('token') ?? '')) {
             res.statusCode = 403;
             logger.warn('Delete attempted with a missing or wrong token.');
             res.end('BAD TOKEN');

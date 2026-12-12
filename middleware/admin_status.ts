@@ -179,6 +179,16 @@ const testBanner = ({ t }: I18n, destination: DestinationStatus, url: URL): Safe
         : h`<p class="error" role="status">${t('status.alerts.testFailed', { host })} ${result.error ?? ''}</p>`;
 };
 
+// A destination reached over plain http: what travels unencrypted, and, when
+// it is reached by name, that a name is no proof of which device answers (any
+// device on the network can claim a .local name). Start-up accepts such a
+// destination only on the strength of its name or address (lib/alerts.ts).
+const plainWarning = ({ t }: I18n, destination: DestinationStatus): Safe => {
+    if (destination.https) return h``;
+    const { host } = destination;
+    return h`<p class="note warn" data-plain-http="${destination.kind}">${t('status.alerts.plain', { host })}${destination.sendsToken ? h` ${t('status.alerts.plainToken')}` : ''}${destination.byName ? h` ${t('status.alerts.plainName', { host })}` : ''}</p>`;
+};
+
 const alertsSection = (ctx: AdminContext, i: I18n, view: StatusView, url: URL, nowMs: number): Safe => {
     const { t } = i;
     return h`<section class="card" aria-labelledby="alerts-title"><h2 id="alerts-title">${t('status.alerts')}</h2>
@@ -195,6 +205,7 @@ ${item(t('status.alerts.destination'), h`<code>${destination.origin}</code> <spa
 ${item(t('status.alerts.lastDelivery'), resultText(i, destination.lastDelivery, nowMs))}
 ${item(t('status.alerts.lastTest'), resultText(i, destination.lastTest, nowMs))}
 </dl>
+${plainWarning(i, destination)}
 <form method="post" action="${TEST_ALERT_ROUTE}">${hiddenFields(ctx, { destination: kind })}<button type="submit" aria-label="${t('status.alerts.sendTo', { name })}">${t('status.alerts.send')}</button></form></div>`;
 })}
 <p class="note help">${t('status.alerts.note', { seconds: TEST_INTERVAL_MS / 1000 })}</p></section>`;

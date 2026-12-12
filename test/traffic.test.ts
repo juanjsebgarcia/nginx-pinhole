@@ -210,7 +210,8 @@ test('a key total survives its IP being removed, and a new entry starts from zer
     counter.record({ site: 'films', ip: IPV4_ONE, bytes: 100 });
     const token = await adminToken(R);
     await R.admin
-        .post(`/admin/delete?ip=${IPV4_ONE}&whitelist=films&token=${token}`)
+        .post(`/admin/delete?ip=${IPV4_ONE}&whitelist=films`)
+        .form({ token })
         .set('authorization', ADMIN_AUTH)
         .expect(303);
     counter.record({ site: 'films', ip: IPV4_ONE, bytes: 5 });

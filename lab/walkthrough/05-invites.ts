@@ -12,7 +12,7 @@ import {
     revokeInvite,
     servicePage,
 } from '../lib/admin.ts';
-import { browse, leaked, reachedService, visit } from '../lib/devices.ts';
+import { browse, leaked, openInvite, reachedService, visit } from '../lib/devices.ts';
 import { expect, scenario } from '../lib/scenario.ts';
 import { ADDRESS, hostOf, logsOf, serviceOf, spareAddress, waitFor } from '../lib/stack.ts';
 
@@ -45,8 +45,27 @@ export default scenario({
             expect(/pending/i.test(row), 'the invite is not listed as pending');
         });
 
-        await t.step('the TV opens the link and is let in; the invite is bound to the guest network', async () => {
-            const seen = await browse('tv', { proxy, path: `/?${token}` });
+        await t.step('the TV opens the link and gets the Release page; a link preview of it uses nothing', async () => {
+            const preview = await visit('outsider', {
+                proxy,
+                path: `/?${token}`,
+                headers: { 'User-Agent': 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)' },
+            });
+            expect(preview.status === 401 && !leaked(preview), `the preview got ${preview.status}`);
+            const opened = await openInvite('tv', { proxy, token });
+            expect(
+                opened.page.status === 401 && opened.page.body.includes('Release</button>'),
+                `opening the link answered ${opened.page.status}`,
+            );
+            expect(!opened.page.body.includes(token), 'the Release page repeats the token');
+            expect(
+                opened.pressed?.status === 303 && opened.pressed.headers['location'] === '/',
+                `pressing Release answered ${opened.pressed?.status ?? 'nothing'}`,
+            );
+        });
+
+        await t.step('after Release the TV is let in; the invite is bound to the guest network', async () => {
+            const seen = await browse('tv', { proxy, path: '/' });
             expect(reachedService(seen) && seen.ok === seen.requests, `the TV got ${JSON.stringify(seen.statuses)}`);
             expect((await admittedOn(service)).includes(ADDRESS.guest), 'the guest address is not listed as admitted');
             const page = await servicePage(service);
@@ -106,7 +125,7 @@ export default scenario({
             const [first, other] = [spareAddress(), spareAddress()];
             const old = await visit('attacker', { proxy, from: first, path: `/?${second.token}` });
             expect(old.status === 403, `the old link still answered ${old.status}`);
-            const now = await visit('attacker', { proxy, from: other, path: `/?${fresh.token}` });
+            const now = (await openInvite('attacker', { proxy, from: other, token: fresh.token })).last;
             expect(now.status === 200, `the new link answered ${now.status}`);
             // revoking a redeemed invite removes the address it admitted
             await revokeInvite(second.id);

@@ -371,12 +371,12 @@ export const da: Messages = {
     'invites.error.notLive': 'Den invitation gælder ikke længere, så der er intet at tilbagekalde.',
     'invites.created.title': 'Invitation oprettet',
     'invites.created.body':
-        'Til ”{label}” på tjenesten ”{site}”. Linket kan åbnes første gang indtil {until}. Når det er åbnet, virker det kun fra det netværk, i {duration}.',
+        'Til ”{label}” på tjenesten ”{site}”. Linket kan bruges indtil {until}: når det åbnes, vises en side med knappen Aktivér, og det netværk, knappen trykkes fra, får adgang i {duration}. Derefter virker linket kun fra det netværk.',
     'invites.created.once':
         '{b}Dette link vises kun én gang.{/b} {product} gemmer ikke tokenet og kan derfor ikke vise det igen.',
     'invites.created.qrLabel': 'QR-kode for invitationslinket',
     'invites.created.qrCaption':
-        'Scan koden med gæstens enhed for at åbne linket dér. Det første netværk, der åbner det, er det, der får adgang.',
+        'Scan dette med gæstens enhed, og tryk på Aktivér på den side, der åbnes. Det netværk, der trykkes på Aktivér fra, er det, der får adgang.',
     'invites.created.qrRefused':
         'Der vises ingen QR-kode: linket er længere end de {max} byte, som {product} kan lægge i en. Kopiér linket i stedet.',
     'invites.created.noPublicUrl':
@@ -695,4 +695,21 @@ export const da: Messages = {
     'unsaved.continue': 'Fortsæt',
     'unsaved.relink':
         'Det nye link virker nu, men kunne ikke gemmes i tilstandsfilen: efter en genstart af {product} ville det gamle link virke igen og dette ikke. Loggen siger hvorfor.',
+    'invites.created.share':
+        'At vise QR-koden er den sikreste måde at overdrage linket på. Sender du det i stedet, så brug en privat besked. Apps, der åbner links for at vise en forhåndsvisning, kan ikke bruge det op, for det gør kun et tryk på Aktivér, men enhver, der kan læse beskeden, kan trykke først.',
+    'invites.shown.title': 'Linket er allerede vist',
+    'invites.shown.body':
+        'Dette link er vist én gang og gemmes ikke, så det kan ikke vises igen. At genindlæse siden eller gå tilbage laver ikke en ny invitation. Er linket væk, så brug Nyt link ved siden af invitationen.',
+    'release.title': 'Invitation til {site}',
+    'release.body':
+        'Tryk på Aktivér på den enhed, du vil bruge, på det netværk, du vil bruge den fra. Linket virker én gang: det netværk får adgang et stykke tid, og derefter virker linket ingen andre steder.',
+    'release.button': 'Aktivér',
+    'release.refused.title': 'Dette link kan ikke bruges',
+    'release.refused.body': 'Det er allerede brugt, er udløbet eller er trukket tilbage. Bed afsenderen om et nyt.',
+    'status.alerts.plain':
+        'Alarmer til {host} sendes over almindelig http, ukrypteret, med besøgendes adresser og etiketter i. Brug https eller modtagerens private IP-adresse.',
+    'status.alerts.plainToken':
+        'ntfy-adgangstokenet (ALERT_NTFY_TOKEN) sendes med hver alarm, så alt, der ser denne trafik, kan læse og bruge det.',
+    'status.alerts.plainName':
+        '{host} er et navn, ikke en adresse: enhver enhed på dit netværk, der svarer på det navn, modtager alarmerne. Enhver enhed kan gøre krav på et .local-navn.',
 };

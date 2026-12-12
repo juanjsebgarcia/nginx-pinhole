@@ -385,12 +385,12 @@ export const fi: Messages = {
     'invites.error.notLive': 'Kutsu ei ole enää voimassa, joten peruttavaa ei ole.',
     'invites.created.title': 'Kutsu luotu',
     'invites.created.body':
-        'Kutsu ”{label}” palveluun ”{site}”. Linkin voi avata ensimmäisen kerran viimeistään {until}. Avaamisen jälkeen se toimii vain siitä verkosta. Pääsyn kesto: {duration}.',
+        'Kutsu ”{label}” palveluun ”{site}”. Linkkiä voi käyttää viimeistään {until}: avattaessa näkyy sivu, jolla on Ota käyttöön -painike, ja verkko, josta sitä painetaan, saa pääsyn. Pääsyn kesto: {duration}. Sen jälkeen linkki toimii vain siitä verkosta.',
     'invites.created.once':
         '{b}Tämä linkki näytetään vain kerran.{/b} {product} ei säilytä tunnistetta, joten se ei voi näyttää linkkiä uudelleen.',
     'invites.created.qrLabel': 'Kutsulinkin QR-koodi',
     'invites.created.qrCaption':
-        'Skannaa tämä vieraan laitteella, niin linkki avautuu siinä. Pääsyn saa se verkko, joka avaa linkin ensimmäisenä.',
+        'Skannaa tämä vieraan laitteella ja paina avautuvalla sivulla Ota käyttöön. Pääsyn saa verkko, josta Ota käyttöön -painiketta painetaan.',
     'invites.created.qrRefused':
         'QR-koodia ei näytetä: linkki on pidempi kuin {max} tavua, eikä {product} saa pidempää mahtumaan koodiin. Kopioi linkki sen sijaan.',
     'invites.created.noPublicUrl':
@@ -714,4 +714,21 @@ export const fi: Messages = {
     'unsaved.continue': 'Jatka',
     'unsaved.relink':
         'Uusi linkki toimii nyt, mutta sitä ei voitu tallentaa tilatiedostoon: jos {product} käynnistetään uudelleen, vanha linkki toimii taas ja tämä ei. Syy näkyy lokista.',
+    'invites.created.share':
+        'QR-koodin näyttäminen on turvallisin tapa antaa linkki. Jos lähetät sen, käytä yksityisviestiä. Sovellukset, jotka avaavat linkkejä esikatselua varten, eivät voi kuluttaa sitä, koska vain Ota käyttöön -painikkeen painaminen kuluttaa sen, mutta kuka tahansa viestin lukeva voi painaa ensin.',
+    'invites.shown.title': 'Linkki on jo näytetty',
+    'invites.shown.body':
+        'Tämä linkki näytettiin kerran, eikä sitä säilytetä, joten sitä ei voi näyttää uudelleen. Sivun lataaminen uudelleen tai takaisin palaaminen ei luo uutta kutsua. Jos linkki on kadonnut, käytä kutsun vieressä olevaa Uusi linkki -painiketta.',
+    'release.title': 'Kutsu palveluun {site}',
+    'release.body':
+        'Paina Ota käyttöön laitteella, jota haluat käyttää, siinä verkossa, josta aiot sitä käyttää. Linkki toimii kerran: se verkko saa pääsyn joksikin aikaa, eikä linkki sen jälkeen toimi missään muualla.',
+    'release.button': 'Ota käyttöön',
+    'release.refused.title': 'Tätä linkkiä ei voi käyttää',
+    'release.refused.body': 'Se on jo käytetty, vanhentunut tai peruttu. Pyydä uusi linkki sen lähettäjältä.',
+    'status.alerts.plain':
+        'Hälytykset kohteeseen {host} lähetetään salaamattomana tavallisella http:llä, ja niissä on kävijöiden osoitteet ja nimiöt. Käytä https:ää tai vastaanottajan yksityistä IP-osoitetta.',
+    'status.alerts.plainToken':
+        'ntfy-käyttöoikeustunnus (ALERT_NTFY_TOKEN) lähetetään jokaisen hälytyksen mukana, joten mikä tahansa tämän liikenteen näkevä voi lukea ja käyttää sitä.',
+    'status.alerts.plainName':
+        '{host} on nimi eikä osoite: mikä tahansa verkkosi laite, joka vastaa tähän nimeen, saa hälytykset. Minkä tahansa .local-nimen voi ottaa mikä tahansa laite.',
 };

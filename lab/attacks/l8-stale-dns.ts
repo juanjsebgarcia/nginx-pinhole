@@ -56,7 +56,8 @@ export default scenario({
         } finally {
             if (moved) {
                 await detachFromBackend('receiver');
-                await attachToBackend('receiver', RECEIVER_IP, ['ntfy', 'webhook']);
+                // a manual reconnect drops the Compose service name, which the gate needs
+                await attachToBackend('receiver', RECEIVER_IP, ['receiver', 'ntfy', 'webhook']);
                 await attachToBackend('nginx-pinhole', PINHOLE_IP);
             }
         }

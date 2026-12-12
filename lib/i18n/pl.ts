@@ -406,12 +406,12 @@ export const pl: Messages = {
     'invites.error.notLive': 'To zaproszenie nie jest już ważne, więc nie ma czego unieważniać.',
     'invites.created.title': 'Utworzono zaproszenie',
     'invites.created.body':
-        'Dla „{label}” w usłudze „{site}”. Link można otworzyć po raz pierwszy do {until}. Po otwarciu działa tylko z tamtej sieci; czas dostępu: {duration}.',
+        'Dla „{label}” w usłudze „{site}”. Z linku można skorzystać do {until}: po otwarciu pojawia się strona z przyciskiem „Aktywuj”, a sieć, z której zostanie on naciśnięty, otrzymuje dostęp; czas dostępu: {duration}. Potem link działa tylko z tamtej sieci.',
     'invites.created.once':
         '{b}Ten link jest pokazywany tylko raz.{/b} {product} nie przechowuje tokenu, więc nie może pokazać go ponownie.',
     'invites.created.qrLabel': 'Kod QR linku z zaproszenia',
     'invites.created.qrCaption':
-        'Zeskanuj go urządzeniem gościa, aby otworzyć tam link. Dostęp otrzyma ta sieć, z której link zostanie otwarty najpierw.',
+        'Zeskanuj to urządzeniem gościa i naciśnij „Aktywuj” na stronie, która się otworzy. Dostęp otrzymuje sieć, z której naciśnięto „Aktywuj”.',
     'invites.created.qrRefused':
         'Kod QR nie jest pokazany: link jest za długi, aby {product} zmieścił go w kodzie (limit w bajtach: {max}). Skopiuj link.',
     'invites.created.noPublicUrl':
@@ -764,4 +764,21 @@ export const pl: Messages = {
     'unsaved.continue': 'Dalej',
     'unsaved.relink':
         'Nowy link już działa, ale nie udało się go zapisać w pliku stanu: po ponownym uruchomieniu {product} znów działałby stary link, a ten nie. Przyczyna jest w dzienniku.',
+    'invites.created.share':
+        'Najbezpieczniej przekazać link, pokazując kod QR. Jeśli go wysyłasz, użyj prywatnej wiadomości. Aplikacje, które otwierają linki, żeby pokazać podgląd, nie mogą go zużyć, bo robi to tylko naciśnięcie „Aktywuj”, ale każdy, kto może przeczytać wiadomość, może nacisnąć pierwszy.',
+    'invites.shown.title': 'Link został już pokazany',
+    'invites.shown.body':
+        'Ten link został pokazany raz i nie jest przechowywany, więc nie można go pokazać ponownie. Odświeżenie strony ani powrót nie tworzy kolejnego zaproszenia. Jeśli link zaginął, użyj „Nowy link” obok zaproszenia.',
+    'release.title': 'Zaproszenie do {site}',
+    'release.body':
+        'Naciśnij „Aktywuj” na urządzeniu, którego chcesz używać, w sieci, z której będziesz go używać. Link działa raz: ta sieć otrzymuje dostęp na jakiś czas, a potem link nie działa już nigdzie indziej.',
+    'release.button': 'Aktywuj',
+    'release.refused.title': 'Z tego linku nie można skorzystać',
+    'release.refused.body': 'Został już użyty, wygasł albo został wycofany. Poproś osobę, która go wysłała, o nowy.',
+    'status.alerts.plain':
+        'Alerty do {host} są wysyłane zwykłym http, bez szyfrowania, razem z adresami odwiedzających i etykietami. Użyj https lub prywatnego adresu IP odbiorcy.',
+    'status.alerts.plainToken':
+        'Token dostępu ntfy (ALERT_NTFY_TOKEN) jest wysyłany z każdym alertem, więc każdy, kto widzi ten ruch, może go odczytać i użyć.',
+    'status.alerts.plainName':
+        '{host} to nazwa, a nie adres: alerty odbiera każde urządzenie w Twojej sieci, które odpowiada na tę nazwę. Nazwę .local może zająć dowolne urządzenie.',
 };

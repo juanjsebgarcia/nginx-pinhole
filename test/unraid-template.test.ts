@@ -97,12 +97,21 @@ test('secrets have no default and are masked', () => {
 test('the defaults of the template start the app, empty variables included', () => {
     // Unraid passes a variable that was left empty as an empty string, not as unset
     const env: Record<string, string> = { ...variables(), ADMIN_PASSWORD: 'a-long-enough-password' };
+    // the example's keys are examples, which the app refuses: each is made one's own
+    assert.throws(
+        () => readSettings(env, () => exampleConfig, parseInterval, parseRange),
+        /key #1 is an example value/,
+    );
+    const ownKeys = exampleConfig.replace(
+        /"([a-z-]+-key[a-z-]*|replace-with-[a-z-]+|[a-z-]+-works-best)"/g,
+        '"own-$1"',
+    );
     const read: string[] = [];
     const settings = readSettings(
         env,
         (path) => {
             read.push(path);
-            return exampleConfig;
+            return ownKeys;
         },
         parseInterval,
         parseRange,

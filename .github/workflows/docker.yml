@@ -190,11 +190,30 @@ jobs:
             echo "the image does not carry PINHOLE_COMMIT=$COMMIT"
             exit 1
           fi
+          # the example policy file as it is: its keys are examples, so the
+          # container refuses to start, with one crit line that names the key
+          # by its place and never repeats it
+          if docker run --rm --read-only \
+            --volume "$PWD/pinhole.example.json:/etc/nginx-pinhole/pinhole.json:ro" \
+            --env CONFIG_FILE=/etc/nginx-pinhole/pinhole.json \
+            pinhole-smoke:pr > "$RUNNER_TEMP/refused.log" 2>&1; then
+            echo "the container started with the example's keys"
+            exit 1
+          fi
+          if ! grep --quiet '"level":"crit".*key #1 is an example value' "$RUNNER_TEMP/refused.log" \
+            || grep --quiet 'replace-with-a-long-random-key-of-your-own' "$RUNNER_TEMP/refused.log"; then
+            cat "$RUNNER_TEMP/refused.log"
+            echo "the refusal is not the one expected"
+            exit 1
+          fi
+          # the same file with keys of its own
+          sed 's/"\([a-z-]*-key[a-z-]*\|replace-with-[a-z-]*\|[a-z-]*-works-best\)"/"smoke-\1"/g' \
+            pinhole.example.json > "$RUNNER_TEMP/pinhole.json"
           # as the compose example runs it: a read-only root filesystem, and the
           # state database on a volume
           docker run --detach --name pinhole-smoke --publish 127.0.0.1:3000:3000 \
             --read-only \
-            --volume "$PWD/pinhole.example.json:/etc/nginx-pinhole/pinhole.json:ro" \
+            --volume "$RUNNER_TEMP/pinhole.json:/etc/nginx-pinhole/pinhole.json:ro" \
             --volume pinhole-smoke-state:/state \
             --env CONFIG_FILE=/etc/nginx-pinhole/pinhole.json \
             --env STATE_FILE=/state/state.db \
@@ -245,7 +264,7 @@ jobs:
           expect 200 http://127.0.0.1:3000/approve
           expect 403 --header 'X-Forwarded-For: 8.8.8.8' --header 'X-Original-URI: /' http://127.0.0.1:3000/verify
           expect 200 --header 'X-Forwarded-For: 8.8.8.8' \
-            --header 'X-Original-URI: /?replace-with-a-long-random-key-of-your-own' http://127.0.0.1:3000/verify
+            --header 'X-Original-URI: /?smoke-replace-with-a-long-random-key-of-your-own' http://127.0.0.1:3000/verify
 
           # the login is in the state database, which only its owner can read,
           # and it survives a restart of the container

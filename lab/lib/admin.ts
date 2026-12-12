@@ -147,7 +147,10 @@ export interface Invite {
     id: string;
 }
 
-const linkOn = (page: Page, what: string): { link: string; token: string } => {
+// Making an invite or a new link answers with a redirect to the page that
+// shows the link once; that page is read as a browser would.
+const linkOn = async (answer: Page, what: string): Promise<{ link: string; token: string }> => {
+    const page = answer.status === 303 && answer.location !== null ? await adminGet(answer.location) : answer;
     const link = codeOf(page.body, 'invite-link');
     const token = /\?([\w-]{43})$/.exec(link ?? '')?.[1];
     if (link === undefined || token === undefined) {
@@ -183,7 +186,7 @@ export const createInvite = async (service: string, label: string, times: Invite
     if (id === undefined) {
         throw new Error(`creating the invite "${label}" added none: ${created.status} ${created.body.slice(0, 200)}`);
     }
-    return { ...linkOn(created, 'Create invite'), id };
+    return { ...(await linkOn(created, 'Create invite')), id };
 };
 
 // "New link": the same invite, a fresh link; the old one stops working.

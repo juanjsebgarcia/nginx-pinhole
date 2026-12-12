@@ -33,7 +33,7 @@
     },
     "totpsite": {
       "keys": ["totpsite-key-0000000000000001", "totpsite-key-0000000000000002"],
-      "totp": ["JBSWY3DPEHPK3PXP"]
+      "totp": ["GEZDGNBVGY3TQOJQ"]
     },
     "geosite": {
       "keys": ["geosite-key-00000000000000001", "geosite-key-00000000000000002", "geosite-key-00000000000000003"],

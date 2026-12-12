@@ -379,12 +379,12 @@ export const ptBR: Messages = {
     'invites.error.notLive': 'Esse convite não está mais em vigor, então não há nada para revogar.',
     'invites.created.title': 'Convite criado',
     'invites.created.body':
-        'Para “{label}” no serviço “{site}”. O link pode ser aberto pela primeira vez até {until}. Depois de aberto, funciona só a partir daquela rede, por {duration}.',
+        'Para “{label}” no serviço “{site}”. O link pode ser usado até {until}: ao abri-lo aparece uma página com o botão “Ativar”, e a rede de onde ele for tocado ganha acesso por {duration}. Depois disso, o link só funciona a partir daquela rede.',
     'invites.created.once':
         '{b}Este link é mostrado uma única vez.{/b} O {product} não guarda o token, então não tem como mostrá-lo de novo.',
     'invites.created.qrLabel': 'QR code do link do convite',
     'invites.created.qrCaption':
-        'Escaneie com o aparelho do convidado para abrir o link nele. A primeira rede que abrir o link é a que ganha o acesso.',
+        'Escaneie isto com o dispositivo do convidado e toque em “Ativar” na página que abrir. A rede de onde “Ativar” for tocado é a que ganha o acesso.',
     'invites.created.qrRefused':
         'Nenhum QR code é mostrado: o link é maior que os {max} bytes que o {product} consegue colocar em um. Copie o link.',
     'invites.created.noPublicUrl':
@@ -702,4 +702,21 @@ export const ptBR: Messages = {
     'unsaved.continue': 'Continuar',
     'unsaved.relink':
         'O novo link já funciona, mas não pôde ser salvo no arquivo de estado: depois de uma reinicialização do {product}, o link antigo voltaria a funcionar e este não. O log diz o motivo.',
+    'invites.created.share':
+        'Mostrar o QR code é o jeito mais seguro de entregar o link. Se for enviá-lo, use uma mensagem privada. Apps que abrem links para mostrar uma prévia não conseguem gastá-lo, porque só tocar em “Ativar” faz isso, mas qualquer pessoa que consiga ler a mensagem pode tocar primeiro.',
+    'invites.shown.title': 'Link já mostrado',
+    'invites.shown.body':
+        'Este link foi mostrado uma vez e não é guardado, então não pode ser mostrado de novo. Recarregar a página ou voltar não cria outro convite. Se perdeu o link, use “Novo link” ao lado do convite.',
+    'release.title': 'Convite para {site}',
+    'release.body':
+        'Toque em “Ativar” no dispositivo que você quer usar, conectado à rede de onde vai usá-lo. O link funciona uma vez: essa rede ganha acesso por um tempo e depois o link deixa de funcionar em qualquer outro lugar.',
+    'release.button': 'Ativar',
+    'release.refused.title': 'Este link não pode ser usado',
+    'release.refused.body': 'Ele já foi usado, expirou ou foi retirado. Peça um novo a quem enviou.',
+    'status.alerts.plain':
+        'Os alertas para {host} são enviados por http simples, sem criptografia, com os endereços dos visitantes e os rótulos que contêm. Use https ou o endereço IP privado do receptor.',
+    'status.alerts.plainToken':
+        'O token de acesso do ntfy (ALERT_NTFY_TOKEN) vai junto com cada alerta, então qualquer coisa que veja esse tráfego pode lê-lo e usá-lo.',
+    'status.alerts.plainName':
+        '{host} é um nome, não um endereço: qualquer dispositivo da sua rede que responda a esse nome recebe os alertas. Qualquer dispositivo pode reivindicar um nome .local.',
 };

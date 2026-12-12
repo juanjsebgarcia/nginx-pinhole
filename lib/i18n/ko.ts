@@ -362,12 +362,12 @@ export const ko: Messages = {
     'invites.error.notLive': '그 초대는 더 이상 유효하지 않아 폐기할 것이 없습니다.',
     'invites.created.title': '초대 생성됨',
     'invites.created.body':
-        '서비스 "{site}"의 "{label}"용입니다. 링크는 {until}까지 처음 열 수 있습니다. 한 번 열면 그 네트워크에서만 {duration} 동안 작동합니다.',
+        '서비스 "{site}"의 "{label}"용입니다. 링크는 {until}까지 사용할 수 있습니다. 열면 "사용 시작" 버튼이 있는 페이지가 나타나고, 버튼을 누른 네트워크가 {duration} 동안 접근할 수 있게 됩니다. 그 뒤에는 그 네트워크에서만 링크가 작동합니다.',
     'invites.created.once':
         '{b}이 링크는 한 번만 표시됩니다.{/b} {product}에는 토큰이 저장되지 않으므로 다시 표시할 수 없습니다.',
     'invites.created.qrLabel': '초대 링크의 QR 코드',
     'invites.created.qrCaption':
-        '손님의 기기로 스캔하면 그 기기에서 링크가 열립니다. 링크를 처음 연 네트워크가 접근 권한을 얻습니다.',
+        '손님의 기기로 이 코드를 스캔하고 열린 페이지에서 "사용 시작"을 누르세요. "사용 시작"을 누른 네트워크가 접근 권한을 받습니다.',
     'invites.created.qrRefused':
         'QR 코드가 표시되지 않습니다. 링크가 {product}에서 QR 코드 하나에 담을 수 있는 {max}바이트보다 깁니다. 대신 링크를 복사하세요.',
     'invites.created.noPublicUrl':
@@ -667,4 +667,21 @@ export const ko: Messages = {
     'unsaved.continue': '계속',
     'unsaved.relink':
         '새 링크는 지금 작동하지만 상태 파일에 저장하지 못했습니다. {product}를 재시작하면 이전 링크가 다시 작동하고 이 링크는 작동하지 않습니다. 이유는 로그에 있습니다.',
+    'invites.created.share':
+        '링크를 건네는 가장 안전한 방법은 QR 코드를 보여 주는 것입니다. 링크를 보낸다면 개인 메시지를 사용하세요. 미리 보기를 만들려고 링크를 여는 앱은 링크를 소진할 수 없습니다("사용 시작"을 눌러야만 소진됩니다). 하지만 메시지를 읽을 수 있는 사람은 누구든 먼저 누를 수 있습니다.',
+    'invites.shown.title': '이미 표시된 링크',
+    'invites.shown.body':
+        '이 링크는 한 번 표시되었고 저장되지 않으므로 다시 표시할 수 없습니다. 페이지를 새로 고치거나 뒤로 가도 초대가 하나 더 만들어지지 않습니다. 링크를 잃어버렸다면 초대 옆의 "새 링크"를 사용하세요.',
+    'release.title': '{site} 초대',
+    'release.body':
+        '사용할 기기에서, 사용할 네트워크에 연결한 상태로 "사용 시작"을 누르세요. 링크는 한 번만 작동합니다. 그 네트워크가 한동안 접근할 수 있게 되고, 그 뒤에는 다른 곳에서 링크가 작동하지 않습니다.',
+    'release.button': '사용 시작',
+    'release.refused.title': '이 링크는 사용할 수 없습니다',
+    'release.refused.body': '이미 사용되었거나, 만료되었거나, 취소되었습니다. 보낸 사람에게 새 링크를 요청하세요.',
+    'status.alerts.plain':
+        '{host}(으)로 가는 알림은 암호화되지 않은 일반 http로 전송되며 방문자 주소와 레이블이 담겨 있습니다. https나 수신 측의 사설 IP 주소를 사용하세요.',
+    'status.alerts.plainToken':
+        'ntfy 액세스 토큰(ALERT_NTFY_TOKEN)이 알림마다 함께 전송되므로, 이 트래픽을 볼 수 있는 쪽은 토큰을 읽고 사용할 수 있습니다.',
+    'status.alerts.plainName':
+        '{host}은(는) 주소가 아니라 이름입니다. 네트워크에서 이 이름에 응답하는 기기는 모두 알림을 받습니다. .local 이름은 어떤 기기든 차지할 수 있습니다.',
 };

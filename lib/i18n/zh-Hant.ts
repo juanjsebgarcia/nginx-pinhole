@@ -345,10 +345,10 @@ export const zhHant: Messages = {
     'invites.error.notLive': '該邀請已不再有效，無須撤銷。',
     'invites.created.title': '邀請已建立',
     'invites.created.body':
-        '用於服務「{site}」上的「{label}」。連結須在 {until} 之前首次開啟。首次開啟後，只能從當時的網路使用，時間長度 {duration}。',
+        '用於服務「{site}」上的「{label}」。連結在 {until} 之前可用：開啟後會顯示一個帶有「啟用」按鈕的頁面，按下按鈕的網路取得存取權，時間長度 {duration}。之後連結只能從該網路使用。',
     'invites.created.once': '{b}此連結只顯示這一次。{/b}{product} 不保存權杖，因此無法再次顯示。',
     'invites.created.qrLabel': '邀請連結的 QR 碼',
-    'invites.created.qrCaption': '用客人的裝置掃描，即可在該裝置上開啟連結。第一個開啟連結的網路取得存取權。',
+    'invites.created.qrCaption': '用客人的裝置掃描，並在開啟的頁面上按「啟用」。按下「啟用」的網路取得存取權。',
     'invites.created.qrRefused': '未顯示 QR 碼：連結長度超過了 {product} 能放入 QR 碼的 {max} 位元組。請改為複製連結。',
     'invites.created.noPublicUrl':
         '此服務沒有設定 {c}publicUrl{/c}，因此只顯示連結的結尾部分，也沒有 QR 碼：請把它接在服務位址之後，例如 {c}https://your.domain{/c} 後面加上上方的文字。',
@@ -633,4 +633,21 @@ export const zhHant: Messages = {
     'unsaved.continue': '繼續',
     'unsaved.relink':
         '新連結現在可以使用，但無法儲存到狀態檔中：重新啟動 {product} 後，舊連結會重新生效，而這個連結會失效。原因見記錄。',
+    'invites.created.share':
+        '出示 QR 碼是交付連結最安全的方式。如果改為傳送連結，請使用私人訊息。為顯示預覽而開啟連結的應用程式無法用掉它，因為只有按下「啟用」才會用掉；但任何能讀到這則訊息的人都可以搶先按下。',
+    'invites.shown.title': '連結已顯示過',
+    'invites.shown.body':
+        '此連結已顯示過一次，且不會保存，因此無法再次顯示。重新整理頁面或返回不會再建立一個邀請。如果連結遺失，請使用邀請旁邊的「新連結」。',
+    'release.title': '{site} 的邀請',
+    'release.body':
+        '請在要使用的裝置上、連上將要使用的網路時按「啟用」。連結只能用一次：該網路會取得一段時間的存取權，之後連結在其他任何地方都不再有效。',
+    'release.button': '啟用',
+    'release.refused.title': '此連結無法使用',
+    'release.refused.body': '它已被使用、已過期或已被撤回。請向傳送者索取新的連結。',
+    'status.alerts.plain':
+        '傳送至 {host} 的警示透過未加密的一般 http 傳送，其中包含訪客位址和標籤。請使用 https，或接收端的私人 IP 位址。',
+    'status.alerts.plainToken':
+        'ntfy 存取權杖（ALERT_NTFY_TOKEN）隨每則警示一起傳送，任何能看到這些流量的人都能讀取並使用它。',
+    'status.alerts.plainName':
+        '{host} 是名稱而不是位址：網路中任何回應該名稱的裝置都會收到警示。任何裝置都可以佔用一個 .local 名稱。',
 };

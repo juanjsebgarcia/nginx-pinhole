@@ -363,12 +363,12 @@ export const tr: Messages = {
     'invites.error.notLive': 'Bu davet artık geçerli değil, bu yüzden iptal edilecek bir şey yok.',
     'invites.created.title': 'Davet oluşturuldu',
     'invites.created.body':
-        '“{label}” için, “{site}” servisinde. Bağlantının ilk kez açılabileceği son an: {until}. Açıldıktan sonra yalnızca o ağdan ve {duration} boyunca çalışır.',
+        '“{label}” için, “{site}” servisinde. Bağlantı şu ana kadar kullanılabilir: {until}. Açıldığında “Etkinleştir” düğmesi olan bir sayfa gösterilir; düğmeye basılan ağ {duration} boyunca erişim alır. Bundan sonra bağlantı yalnızca o ağdan çalışır.',
     'invites.created.once':
         '{b}Bu bağlantı yalnızca bir kez gösterilir.{/b} {product} belirteci saklamaz, bu yüzden bağlantıyı yeniden gösteremez.',
     'invites.created.qrLabel': 'Davet bağlantısının QR kodu',
     'invites.created.qrCaption':
-        'Bağlantıyı konuğun cihazında açmak için bu kodu o cihazla tarayın. Erişimi, bağlantıyı ilk açan ağ alır.',
+        'Bunu konuğun cihazıyla tarayın ve açılan sayfada “Etkinleştir”e basın. Erişimi, “Etkinleştir”e basılan ağ alır.',
     'invites.created.qrRefused':
         'QR kodu gösterilmiyor: bağlantı, {product} tarafından bir koda sığdırılabilen {max} bayttan uzun. Bunun yerine bağlantıyı kopyalayın.',
     'invites.created.noPublicUrl':
@@ -676,4 +676,21 @@ export const tr: Messages = {
     'unsaved.continue': 'Devam',
     'unsaved.relink':
         'Yeni bağlantı şimdi çalışıyor, ancak durum dosyasına kaydedilemedi: {product} yeniden başlatılırsa eski bağlantı yeniden çalışır, bu bağlantı çalışmaz. Nedeni günlükte yazar.',
+    'invites.created.share':
+        'Bağlantıyı vermenin en güvenli yolu QR kodunu göstermektir. Bunun yerine gönderecekseniz özel bir mesaj kullanın. Önizleme göstermek için bağlantıları açan uygulamalar onu tüketemez, çünkü bunu yalnızca “Etkinleştir”e basmak yapar; ancak mesajı okuyabilen herkes önce basabilir.',
+    'invites.shown.title': 'Bağlantı zaten gösterildi',
+    'invites.shown.body':
+        'Bu bağlantı bir kez gösterildi ve saklanmıyor, bu yüzden yeniden gösterilemez. Sayfayı yenilemek ya da geri gitmek yeni bir davet oluşturmaz. Bağlantı kaybolduysa davetin yanındaki “Yeni bağlantı”yı kullanın.',
+    'release.title': '{site} davetiyesi',
+    'release.body':
+        'Kullanmak istediğiniz cihazda, onu kullanacağınız ağa bağlıyken “Etkinleştir”e basın. Bağlantı bir kez çalışır: o ağ bir süreliğine erişim alır ve sonra bağlantı başka hiçbir yerde çalışmaz.',
+    'release.button': 'Etkinleştir',
+    'release.refused.title': 'Bu bağlantı kullanılamaz',
+    'release.refused.body': 'Zaten kullanılmış, süresi dolmuş ya da geri çekilmiş. Gönderen kişiden yenisini isteyin.',
+    'status.alerts.plain':
+        '{host} adresine giden uyarılar şifresiz, düz http ile, içlerindeki ziyaretçi adresleri ve etiketlerle birlikte gönderilir. https ya da alıcının özel IP adresini kullanın.',
+    'status.alerts.plainToken':
+        'ntfy erişim belirteci (ALERT_NTFY_TOKEN) her uyarıyla birlikte gönderilir; bu trafiği gören her şey onu okuyup kullanabilir.',
+    'status.alerts.plainName':
+        '{host} bir ad, adres değil: ağınızda bu ada yanıt veren her cihaz uyarıları alır. .local adını herhangi bir cihaz sahiplenebilir.',
 };

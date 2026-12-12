@@ -376,12 +376,12 @@ export const fr: Messages = {
     'invites.error.notLive': "Cette invitation n'est plus active : il n'y a rien à révoquer.",
     'invites.created.title': 'Invitation créée',
     'invites.created.body':
-        "Pour « {label} » sur le service « {site} ». Le lien peut être ouvert pour la première fois jusqu'au {until}. Une fois ouvert, il ne fonctionne que depuis ce réseau, pendant {duration}.",
+        "Pour « {label} » sur le service « {site} ». Le lien peut être utilisé jusqu'au {until} : il ouvre une page avec un bouton « Activer », et le réseau depuis lequel on appuie dessus obtient l'accès pendant {duration}. Ensuite, le lien ne fonctionne que depuis ce réseau.",
     'invites.created.once':
         "{b}Ce lien n'est affiché qu'une seule fois.{/b} {product} ne conserve pas le jeton et ne peut donc pas l'afficher de nouveau.",
     'invites.created.qrLabel': "Code QR du lien d'invitation",
     'invites.created.qrCaption':
-        "Scannez ce code avec l'appareil de l'invité pour y ouvrir le lien. Le premier réseau qui l'ouvre est celui qui obtient l'accès.",
+        "Scannez ce code avec l'appareil de l'invité et appuyez sur « Activer » sur la page qui s'ouvre. Le réseau depuis lequel on appuie sur « Activer » est celui qui obtient l'accès.",
     'invites.created.qrRefused':
         "Aucun code QR n'est affiché : le lien dépasse les {max} octets que {product} peut y mettre. Copiez plutôt le lien.",
     'invites.created.noPublicUrl':
@@ -702,4 +702,22 @@ export const fr: Messages = {
     'unsaved.continue': 'Continuer',
     'unsaved.relink':
         "Le nouveau lien fonctionne dès maintenant, mais n'a pas pu être enregistré dans le fichier d'état : après un redémarrage de {product}, l'ancien lien fonctionnerait de nouveau et celui-ci non. Le journal en donne la raison.",
+    'invites.created.share':
+        "Montrer le code QR est la façon la plus sûre de transmettre le lien. Si vous l'envoyez plutôt, utilisez un message privé. Les applications qui ouvrent les liens pour en afficher un aperçu ne peuvent pas l'épuiser, car seul un appui sur « Activer » le fait, mais quiconque peut lire le message peut appuyer en premier.",
+    'invites.shown.title': 'Lien déjà affiché',
+    'invites.shown.body':
+        "Ce lien a été affiché une fois et n'est pas conservé : il ne peut pas être affiché de nouveau. Recharger la page ou revenir en arrière ne crée pas d'autre invitation. Si le lien est perdu, utilisez « Nouveau lien » à côté de l'invitation.",
+    'release.title': 'Invitation à {site}',
+    'release.body':
+        "Appuyez sur « Activer » sur l'appareil que vous voulez utiliser, depuis le réseau d'où vous l'utiliserez. Le lien ne fonctionne qu'une fois : ce réseau obtient l'accès pour un temps, puis le lien ne fonctionne plus nulle part ailleurs.",
+    'release.button': 'Activer',
+    'release.refused.title': 'Ce lien ne peut pas être utilisé',
+    'release.refused.body':
+        "Il a déjà été utilisé, a expiré ou a été retiré. Demandez-en un nouveau à la personne qui vous l'a envoyé.",
+    'status.alerts.plain':
+        "Les alertes vers {host} sont envoyées en http simple, sans chiffrement, avec les adresses des visiteurs et les libellés qu'elles contiennent. Utilisez https, ou l'adresse IP privée du destinataire.",
+    'status.alerts.plainToken':
+        "Le jeton d'accès ntfy (ALERT_NTFY_TOKEN) est envoyé avec chaque alerte : tout ce qui voit ce trafic peut le lire et s'en servir.",
+    'status.alerts.plainName':
+        "{host} est un nom, pas une adresse : tout appareil de votre réseau qui répond à ce nom reçoit les alertes. N'importe quel appareil peut revendiquer un nom en .local.",
 };

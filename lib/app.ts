@@ -4,12 +4,14 @@ import { AdminGuard, adminAuth } from '../middleware/admin_auth.ts';
 import { adminDelete } from '../middleware/admin_delete.ts';
 import {
     CREATE_ROUTE,
+    LINK_ROUTE,
     NEW_ROUTE,
     RELINK_ROUTE,
     REVOKE_ROUTE,
     adminInviteCreate,
     adminInviteRevoke,
     adminInviteRelink,
+    inviteLinkPage,
     inviteNewPage,
 } from '../middleware/admin_invites.ts';
 import {
@@ -46,6 +48,7 @@ import { verifyForwardedIP } from '../middleware/verify_forwarded_ip.ts';
 import { verifyGeoIP } from '../middleware/verify_geoip.ts';
 import { verifyGetPolicy } from '../middleware/verify_get_policy.ts';
 import { verifyInvite } from '../middleware/verify_invite.ts';
+import { RELEASE_ROUTE, releasePage } from '../middleware/release_page.ts';
 import { verifyKey } from '../middleware/verify_key.ts';
 import { verifyLockout } from '../middleware/verify_lockout.ts';
 import { verifyLogout } from '../middleware/verify_logout.ts';
@@ -67,6 +70,7 @@ import type { ProxyFacts } from './snippets.ts';
 import { Router } from './router.ts';
 import { InviteStore } from './invites.ts';
 import { KeyHasher, keyDigest } from './keys.ts';
+import { LinkShelf } from './link_shelf.ts';
 import { Store } from './store.ts';
 import { readGeoipMonth } from './status.ts';
 import type { StatusInfo } from './status.ts';
@@ -82,6 +86,18 @@ const countryOf = createCountryLookup(fs.readFileSync('./dbip-country-lite.mmdb'
 loadResources(fs.readFileSync('./static/admin.css', 'utf8'), fs.readFileSync('./static/admin.js', 'utf8'));
 
 type AppRouter = Router<AppResponse>;
+
+// Every answer of the admin port starts with these, so that one that is not a
+// page (a refusal, a 404, an error, a redirect) is plain text that no browser
+// sniffs or runs, and that nothing can frame. A page replaces the type and the
+// policy with its own (sendPage in lib/admin_html.ts).
+export const ADMIN_HEADERS: Readonly<Record<string, string>> = {
+    'Content-Type': 'text/plain; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+    'Referrer-Policy': 'no-referrer',
+    'Cache-Control': 'no-store',
+};
 
 // The verify app, with the admin app (when there is one) attached.
 // `persistence` is the state database: the caller starts its saving.
@@ -248,6 +264,9 @@ export const createApp = (
         res.end('REJECTED');
     });
 
+    // the page of an invite link, which nginx asks for when /verify answers 401
+    app.use(new RegExp(`^${RELEASE_ROUTE}/?$`), releasePage(now, invites, policyProvider));
+
     app.use(
         /^\/verify\/?$/,
         // the charts of the admin pages count the requests that were let
@@ -304,7 +323,7 @@ export const createApp = (
 
     // ---- the admin app: separate port, always behind a password ----
     if (adminPassword && activity && history && probes) {
-        const admin = new Router<AppResponse>(routerOptions);
+        const admin = new Router<AppResponse>({ ...routerOptions, headers: ADMIN_HEADERS });
         const csrfToken = randomToken();
         const postRoutes =
             /^\/admin\/(delete|theme|language|live|setup-check|invites\/(create|revoke|relink)|status\/(test-alert|reset-traffic(\/confirm)?))\/?$/;
@@ -324,6 +343,7 @@ export const createApp = (
             countryOf,
             csrfToken,
             isValidToken,
+            linkShelf: new LinkShelf(now),
             defaultTheme,
             defaultLanguage,
             alerts,
@@ -372,6 +392,7 @@ export const createApp = (
         admin.use(new RegExp(`^${SETUP_CHECK_ROUTE}/?$`), adminSetupCheck(ctx));
         admin.use(new RegExp(`^${NEW_ROUTE}/?$`), inviteNewPage(ctx));
         admin.use(new RegExp(`^${CREATE_ROUTE}/?$`), adminInviteCreate(ctx));
+        admin.use(new RegExp(`^${LINK_ROUTE}/?$`), inviteLinkPage(ctx));
         admin.use(new RegExp(`^${REVOKE_ROUTE}/?$`), adminInviteRevoke(ctx));
         admin.use(new RegExp(`^${RELINK_ROUTE}/?$`), adminInviteRelink(ctx));
         addFallbackHandlers(admin);

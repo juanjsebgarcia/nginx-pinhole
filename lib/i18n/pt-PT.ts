@@ -380,12 +380,12 @@ export const ptPT: Messages = {
     'invites.error.notLive': 'Esse convite já não está em vigor, pelo que não há nada a revogar.',
     'invites.created.title': 'Convite criado',
     'invites.created.body':
-        'Para «{label}» no serviço «{site}». A ligação pode ser aberta pela primeira vez até {until}. Depois de aberta, funciona apenas a partir dessa rede, durante {duration}.',
+        'Para «{label}» no serviço «{site}». A ligação pode ser usada até {until}: ao abri-la aparece uma página com o botão «Ativar», e a rede a partir da qual é premido obtém acesso durante {duration}. Depois disso, a ligação só funciona a partir dessa rede.',
     'invites.created.once':
         '{b}Esta ligação é mostrada uma única vez.{/b} O {product} não guarda o token, pelo que não a pode mostrar de novo.',
     'invites.created.qrLabel': 'Código QR da ligação do convite',
     'invites.created.qrCaption':
-        'Leia este código com o dispositivo do convidado para abrir lá a ligação. A primeira rede que a abrir é a que fica com acesso.',
+        'Leia isto com o dispositivo do convidado e prima «Ativar» na página que se abre. A rede a partir da qual se prime «Ativar» é a que obtém o acesso.',
     'invites.created.qrRefused':
         'Não é mostrado nenhum código QR: a ligação é mais longa do que os {max} bytes que o {product} consegue pôr num código. Em vez disso, copie a ligação.',
     'invites.created.noPublicUrl':
@@ -704,4 +704,21 @@ export const ptPT: Messages = {
     'unsaved.continue': 'Continuar',
     'unsaved.relink':
         'A nova ligação já funciona, mas não foi possível guardá-la no ficheiro de estado: após um reinício do {product}, a ligação antiga voltaria a funcionar e esta não. O registo indica o motivo.',
+    'invites.created.share':
+        'Mostrar o código QR é a forma mais segura de entregar a ligação. Se a enviar, use uma mensagem privada. As aplicações que abrem ligações para mostrar uma pré-visualização não a podem gastar, pois só premir «Ativar» o faz, mas quem conseguir ler a mensagem pode premir primeiro.',
+    'invites.shown.title': 'Ligação já mostrada',
+    'invites.shown.body':
+        'Esta ligação foi mostrada uma vez e não é guardada, pelo que não pode ser mostrada de novo. Recarregar a página ou voltar atrás não cria outro convite. Se perdeu a ligação, use «Nova ligação» junto ao convite.',
+    'release.title': 'Convite para {site}',
+    'release.body':
+        'Prima «Ativar» no dispositivo que quer usar, ligado à rede a partir da qual o vai usar. A ligação funciona uma vez: essa rede obtém acesso durante algum tempo e depois a ligação deixa de funcionar em qualquer outro lado.',
+    'release.button': 'Ativar',
+    'release.refused.title': 'Esta ligação não pode ser usada',
+    'release.refused.body': 'Já foi usada, expirou ou foi retirada. Peça uma nova a quem a enviou.',
+    'status.alerts.plain':
+        'Os alertas para {host} são enviados por http simples, sem cifra, com os endereços dos visitantes e as etiquetas que contêm. Use https ou o endereço IP privado do recetor.',
+    'status.alerts.plainToken':
+        'O token de acesso do ntfy (ALERT_NTFY_TOKEN) segue com cada alerta, pelo que o que vir este tráfego o pode ler e usar.',
+    'status.alerts.plainName':
+        '{host} é um nome, não um endereço: qualquer dispositivo da sua rede que responda a esse nome recebe os alertas. Qualquer dispositivo pode reclamar um nome .local.',
 };

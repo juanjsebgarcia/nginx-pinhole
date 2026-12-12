@@ -206,6 +206,7 @@ Set `CONFIG_FILE` to a JSON file with one entry per service, as in [the complete
 - The file is read once at start. Restart Pinhole after editing it.
 - The file holds secrets. Keep it readable only by the user Pinhole runs as, and mount it read-only.
 - An unknown setting anywhere in the file stops the start. So does a service with no rules at all: give each at least one of `keys`, `totp`, `geoAllow`, `geoDeny` or `ipExclude`.
+- So does a secret copied from an example: a key of `pinhole.example.json`, the README or this page, anything still starting with `replace-` or `paste-`, and the TOTP secret `JBSWY3DPEHPK3PXP`. The same goes for `ADMIN_PASSWORD`, `HEADER_SECRET` and the alert settings. The `crit` line says which key it is by its label or its place in the list, never the key itself. Make your own with `openssl rand -hex 32`.
 
 ### Service settings
 

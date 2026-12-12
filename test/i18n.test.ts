@@ -93,7 +93,8 @@ const busy = async (t: TestContext) => {
     const secret = /\?([\w-]{43})</.exec(first.text)?.[1] ?? '';
     await visit(R, '/verify', '192.0.2.77', `/?${secret}`).expect(200);
     await R.admin
-        .post(`/admin/delete?ip=${IPV4_TWO}&whitelist=default&token=${token}`)
+        .post(`/admin/delete?ip=${IPV4_TWO}&whitelist=default`)
+        .form({ token })
         .set('authorization', ADMIN_AUTH)
         .expect(303);
     clock.now += 2 * 60 * 60 * 1000;

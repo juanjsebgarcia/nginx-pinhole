@@ -38,7 +38,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createInvite, forgetLiveInvites, kickAll, revokeInvite } from '../lib/admin.ts';
 import { pinholeAnswers, startPinhole } from '../lib/attack.ts';
-import { visit } from '../lib/devices.ts';
+import { openInvite } from '../lib/devices.ts';
 import { pinholeKilled, pinholeMemory, stateFigures, type Memory, type StateFigures } from '../lib/memory.ts';
 import { expect, scenario } from '../lib/scenario.ts';
 import {
@@ -261,7 +261,8 @@ const inviteLoop = async (pool: Visitor[], until: () => boolean, tally: InviteTa
             const invite = await createInvite(serviceOf(proxy, 'short'), `Soak ${n}`, { redeem: '1h', access: '4h' });
             tally.slowestCreateMs = Math.max(tally.slowestCreateMs, Date.now() - started);
             tally.made++;
-            const seen = await visit('attacker', { proxy, kind: 'short', from: who.from, path: `/?${invite.token}` });
+            const seen = (await openInvite('attacker', { proxy, kind: 'short', from: who.from, token: invite.token }))
+                .last;
             if (seen.status === 200) tally.opened++;
             else tally.refused++;
             await revokeInvite(invite.id);

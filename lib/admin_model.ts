@@ -12,6 +12,7 @@ import { inviteStatus } from './invites.ts';
 import type { Invite, InviteStore } from './invites.ts';
 import { keyHint } from './keys.ts';
 import type { KeyHasher } from './keys.ts';
+import type { LinkShelf } from './link_shelf.ts';
 import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SLIDING_TIMEOUT } from './policy.ts';
 import type { AccessKey, Policy, PolicyProvider } from './policy.ts';
 import type { ProbeStore } from './probes.ts';
@@ -65,6 +66,8 @@ export interface AdminDeps {
 // forms and the default theme.
 export interface AdminContext extends AdminDeps {
     csrfToken: string;
+    // the links of invites on their way to the page that shows them once
+    linkShelf: LinkShelf;
     isValidToken: (given: string) => boolean;
     defaultTheme: Theme;
     // the language of a browser that asks for none of ours

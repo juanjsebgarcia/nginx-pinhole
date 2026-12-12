@@ -1,6 +1,6 @@
 # Invites
 
-An invite is a link for a one-off guest: a TV in a holiday let, a friend's flat. A long-lived key is the wrong tool for that. You make the invite in the admin panel, from your phone if you like, and send the link or show its QR code. The first network that opens it gets access for the time you chose. The link is then bound to that network and is worthless if forwarded.
+An invite is a link for a one-off guest: a TV in a holiday let, a friend's flat. A long-lived key is the wrong tool for that. You make the invite in the admin panel, from your phone if you like, and show its QR code or send the link. Opening the link shows a page with a **Release** button; the network that presses it gets access for the time you chose. The link is then bound to that network and is worthless if forwarded.
 
 Invites need `CONFIG_FILE` and the [admin panel](admin-panel.md). They are not available in the header modes, or for a service without keys (which lets everyone in already).
 
@@ -20,7 +20,7 @@ On the **Invites** page, open the service and press **Create invite**; a service
 
 The label follows the same rules as a key label: 1 to 64 printable characters. It is shown in the admin panel, logs and alerts.
 
-The next page shows the link **once**, with a copy button. Pinhole keeps only a SHA-256 hash of the token, so the link cannot be shown again.
+The next page shows the link **once**, with a copy button. Pinhole keeps only a SHA-256 hash of the token, so the link cannot be shown again. Reloading that page, or coming back to it with Back, says the link was shown already; it never makes a second invite or a new link. Sending the same form twice (a double click) makes one invite, not two.
 
 If you lose the link, or it went to the wrong person, press **New link** beside the invite. It asks first, then gives the same invite a fresh link and QR code, shown once like the first. The old link and QR code stop working at once: opening them is refused like a wrong key. The invite keeps its label, its times and its deadline for the first opening; a new link replaces the old one, it does not give more time. **New link** is offered only while the invite is pending: not once it has been opened, has expired or was revoked.
 
@@ -28,13 +28,17 @@ If you lose the link, or it went to the wrong person, press **New link** beside 
 - Without a `publicUrl` the page shows `/?<token>` and you add the service's address in front. There is no QR code.
 - Pinhole draws the QR code itself. No external service sees the link.
 - The invite link must use HTTPS, like every pinhole link. It is the service's address with the token added, and over plain HTTP the token could be read on the way and used first by someone else.
-- Send the link by a private channel. Whoever opens it first, from whatever network, gets the access.
+- **Showing the QR code is the safest way** to hand an invite over: nothing is sent anywhere.
+- If you send the link, use a private message. Chat apps and mail scanners that open links to show a preview cannot use it up, since only the Release button does, but anyone who can read the message can press it before your guest.
 
 ## Opening one
 
-- A visitor who opens a pending link is let in. The address is listed as `<label> (invite)`, with the invite's access duration and idle timeout.
+- Opening a pending link shows a small page from Pinhole: "Invitation to <service>" and a **Release** button, in the language of the guest's browser. Opening it changes nothing, however often it happens. The page names the service and nothing else: not the label, not the times.
+- Pressing **Release** lets the guest's network in and goes on to the service, without the token in the address. The address is listed as `<label> (invite)`, with the invite's access duration and idle timeout.
+- The guest should press it on the device they will use, on the network they will use it from (the TV, on the holiday let's Wi-Fi). On a TV without a usable browser, scan the QR code with a phone on the same Wi-Fi and press Release there: the network is what is let in.
+- Link previews and pages fetched ahead of time never use an invite: they only ever open the link, and a press that the browser marks as a prefetch, or that does not come from a page, is ignored.
 - The invite is now bound to that address. The same address opening it again is simply already admitted.
-- A **different** address opening it is refused, counted as a failed attempt, and raises the high-priority `invite_reuse` alert: the link was forwarded or intercepted.
+- A **different** address opening it is refused, counted as a failed attempt, and raises the high-priority `invite_reuse` alert: the link was forwarded or intercepted. A link previewer fetching it is refused without the alert.
 - A link that was not opened in time, was revoked, or whose access has ended is refused like a key that does not exist. That includes access that ended early because the guest was idle too long or was kicked. The link is spent; make a new one.
 
 What is and is not checked for an invite:
@@ -46,6 +50,12 @@ What is and is not checked for an invite:
 | Lockout of guessing | Yes |
 | One-time code (`totp`) | No. The invite is itself the one-time secret. |
 | Key isolation | No. An invite is not a key. |
+
+### What the proxy needs for the Release button
+
+The proxy has to tell Pinhole what the guest's request was, and show Pinhole's page. The nginx snippet on the [Setup page](proxy-setup.md#the-nginx-snippet-line-by-line) does both (`X-Original-Method`, and the `error_page 401` lines with their location); Caddy's `forward_auth` does both by itself.
+
+A proxy host still holding a snippet from before the Release button gets the old behaviour: the first request that opens the link uses it, unless it looks like a link preview or a prefetch, and Pinhole logs a warning each time. Copy the snippet again from the Setup page.
 
 ## Managing them
 

@@ -65,7 +65,7 @@ Create `/mnt/user/appdata/nginx-pinhole/config/pinhole.json`. The container refu
 }
 ```
 
-`jellyfin` is a service name you choose; `publicUrl` is the service's public address. Make a long random key with `openssl rand -hex 32`, one per person. What every line means: [a complete policy file, explained](docs/configuration.md#a-complete-policy-file-explained).
+`jellyfin` is a service name you choose; `publicUrl` is the service's public address. Make a long random key with `openssl rand -hex 32`, one per person: the container refuses to start while a key is still the example's. What every line means: [a complete policy file, explained](docs/configuration.md#a-complete-policy-file-explained).
 
 ### 2. Install the container
 
@@ -91,6 +91,8 @@ location = /__auth {
   proxy_pass_request_body off;
   proxy_set_header Content-Length "";
   proxy_set_header X-Original-URI $request_uri;
+  # the visitor's own method: only a POST from an invite's Release button uses the invite
+  proxy_set_header X-Original-Method $request_method;
   # the address of the connection itself, whatever real_ip settings say
   proxy_set_header X-Forwarded-For $realip_remote_addr;
   # only read by Check setup, to warn when real_ip changes the address
@@ -103,9 +105,21 @@ location = /__auth {
   # "jellyfin" selects the service; replace nginx-pinhole:3000 with Nginx Pinhole's address
   proxy_pass http://nginx-pinhole:3000/verify?jellyfin;
 }
+
+# an invite link shows Nginx Pinhole's page with the Release button
+error_page 401 = /__pinhole_release;
+location = /__pinhole_release {
+  internal;
+  auth_request off;
+  proxy_pass_request_body off;
+  proxy_set_header Content-Length "";
+  proxy_set_header X-Original-URI $request_uri;
+  proxy_set_header X-Forwarded-For $realip_remote_addr;
+  proxy_pass http://nginx-pinhole:3000/release?jellyfin;
+}
 ```
 
-If the service is reached through a CDN such as Cloudflare, read [Behind a CDN](docs/proxy-setup.md#behind-a-cdn) first. From this moment the service answers 403 to everyone who is not on the list. What each line does, and what breaks without it: [the nginx snippet, line by line](docs/proxy-setup.md#the-nginx-snippet-line-by-line).
+If the service is reached through a CDN such as Cloudflare, read [Behind a CDN](docs/proxy-setup.md#behind-a-cdn) first. From this moment the service answers 403 to everyone who is not on the list. The last lines show a guest's [invite](docs/invites.md) page with its Release button. What each line does, and what breaks without it: [the nginx snippet, line by line](docs/proxy-setup.md#the-nginx-snippet-line-by-line).
 
 ### 4. Press Check setup
 
@@ -129,7 +143,7 @@ Open `https://media.example.com/?LOGOUT` from that network, or press **Kick** in
 
 - **Policy the visitor cannot touch:** a config file, or proxy headers under a secret prefix.
 - **Keys per service,** with labels, expiry dates, one-time codes (TOTP), country rules and always-admitted IP ranges.
-- **Single-use invites** with QR codes, bound to the first network that opens them.
+- **Single-use invites** with QR codes and a Release button, bound to the network that presses it; link previews cannot use them up.
 - **Lockout of guessing** after 10 wrong keys, codes or links in 10 minutes.
 - **Alerts** to ntfy or a webhook for logins, lockouts and invite use.
 - **Admin panel:** network map, services, keys, invites, activity, setup and status; a Live view; light, dark, high-contrast and five silly themes; 20 languages.

@@ -50,6 +50,8 @@ location = /__auth {
   proxy_pass_request_body off;
   proxy_set_header Content-Length "";
   proxy_set_header X-Original-URI $request_uri;
+  # the visitor's own method: only a POST from an invite's Release button uses the invite
+  proxy_set_header X-Original-Method $request_method;
   # the address of the connection itself, whatever real_ip settings say
   proxy_set_header X-Forwarded-For $realip_remote_addr;
   # only read by Check setup, to warn when real_ip changes the address
@@ -61,6 +63,18 @@ location = /__auth {
 
   # "jellyfin" selects the service; replace nginx-pinhole:3000 with Nginx Pinhole's address
   proxy_pass http://nginx-pinhole:3000/verify?jellyfin;
+}
+
+# an invite link shows Nginx Pinhole's page with the Release button
+error_page 401 = /__pinhole_release;
+location = /__pinhole_release {
+  internal;
+  auth_request off;
+  proxy_pass_request_body off;
+  proxy_set_header Content-Length "";
+  proxy_set_header X-Original-URI $request_uri;
+  proxy_set_header X-Forwarded-For $realip_remote_addr;
+  proxy_pass http://nginx-pinhole:3000/release?jellyfin;
 }
 ```
 
@@ -80,11 +94,16 @@ For those who write their own configuration, or want to know what they pasted.
 | `proxy_pass_request_body off;` | Sends the check without the visitor's request body. Pinhole judges by address and URL only. | Every upload is sent to Pinhole as well as to the service. |
 | `proxy_set_header Content-Length "";` | Removes the length header that announced that body. | Pinhole is told to expect a body that never comes, and checks of uploads and form posts can stall until the timeout. |
 | `proxy_set_header X-Original-URI $request_uri;` | Passes on the URL the visitor asked for, query string included. This is the only place Pinhole looks for a key, a code, an invite token or `LOGOUT`. | Nobody can log in or out. Addresses already admitted keep working, so the fault is easy to miss. |
+| `proxy_set_header X-Original-Method $request_method;` | Passes on the method of the visitor's request. An [invite](invites.md) link is used only by the POST its **Release** button sends; opening the link, or a preview of it, is a GET and uses nothing. | Invites work the old way: the first request that opens the link uses it, which can be a chat app fetching a preview. Pinhole logs a warning each time. |
 | `proxy_set_header X-Forwarded-For $realip_remote_addr;` | Passes on the address of the connection: the visitor's public IP. This is the address Pinhole admits or refuses. See [Use `$realip_remote_addr`](#use-realip_remote_addr). | Missing: every request is refused. With `$remote_addr`: wherever nginx has `real_ip` settings, a client they trust can name any address in a header. With `$proxy_add_x_forwarded_for`: visitors who send the header themselves are refused. |
 | `proxy_set_header X-Pinhole-Remote-Addr $remote_addr;` | Passes on the address nginx's `real_ip` settings make of the connection. Only **Check setup** reads it, to warn when the two differ; it never decides anything. | Check setup cannot warn about `real_ip` settings. Nothing else changes. |
 | `proxy_connect_timeout 5s;` | Gives up connecting to Pinhole after 5 seconds. | nginx waits its default of 60 seconds before refusing when Pinhole is down. |
 | `proxy_read_timeout 10s;` | Gives up waiting for Pinhole's answer after 10 seconds. | The same, when Pinhole is up but stuck. |
 | `proxy_pass http://nginx-pinhole:3000/verify?jellyfin;` | Sends the check to Pinhole. `nginx-pinhole:3000` is Pinhole's address as the proxy sees it, and `PORT`. `/verify` is the endpoint. The word after `?` is the **service name**: it selects the entry of that name under `"services"` in the policy file, with its keys, timeouts and its own list of admitted addresses. | A wrong address: everything is refused. A service name that is not in the policy file: everything is refused. No `?name`: the service called `default` is used. |
+| `error_page 401 = /__pinhole_release;` | Pinhole answers 401 to a pending invite link, and to the Release button that uses one. nginx's `auth_request` drops the body of that answer, so this line fetches the page to show from the location below instead. `=` passes on that location's own answer: the page, or the redirect into the service once the invite is released. | A guest opening an invite link sees nginx's plain "401 Authorization Required" and has no button to press. Keys and everything else work. |
+| `location = /__pinhole_release {` | The location that fetches the page. Like `/__auth`, its name only has to match the line above and not be a path the service uses. | nginx refuses the configuration. |
+| `auth_request off;` | The page request is not checked in its turn. | nginx asks `/__auth` about the page request, gets 401 again, and shows its plain error page. |
+| `proxy_pass http://nginx-pinhole:3000/release?jellyfin;` | Asks Pinhole for the page of the invite in the visitor's URL. `/release` only reads: it never lets anyone in or counts anything. Use the same address and service name as for `/verify`. | A guest sees an error page instead of the Release button. |
 
 Points that follow from this:
 
@@ -200,6 +219,8 @@ forward_auth http://nginx-pinhole:3000 {
 
 `{http.request.remote.host}` is always the address of the connection, whatever Caddy's `trusted_proxies` setting says. If Caddy sits behind another proxy or a CDN, that is the proxy's address, not the visitor's; the same caution applies as for nginx ([Behind a CDN](#behind-a-cdn)): trust only the CDN's ranges with `trusted_proxies` and `client_ip_headers CF-Connecting-IP`, and pass `{http.request.client_ip}` instead.
 
+Invites need nothing more in Caddy: `forward_auth` sends the visitor's method as `X-Forwarded-Method` by itself, and hands Pinhole's page with the **Release** button, and the redirect after it, straight to the visitor.
+
 ## Checking the setup
 
 **Check setup** proves whether the proxy is wired correctly.
@@ -232,7 +253,7 @@ The Setup page and the Services page also say when the proxy **last asked** abou
 - The request carrying the link is judged as a visit without a key. A stranger gets the usual 403. It is not counted as a wrong key.
 - An unknown or expired token is a wrong key like any other, counted and [limited](how-it-works.md#guessing-is-limited) as such.
 - The token and the results live in memory only. They are never written to logs, the database, alerts or the activity feed.
-- Nothing new is served on the `/verify` port.
+- Nothing new is served on the `/verify` port for it.
 
 ## Test endpoints
 

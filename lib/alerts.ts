@@ -206,6 +206,10 @@ export interface DestinationStatus {
     origin: string;
     host: string;
     https: boolean;
+    // the host is a name rather than an IP address
+    byName: boolean;
+    // an ntfy access token goes with every notification
+    sendsToken: boolean;
     // the latest notification of any kind, and the latest test
     lastDelivery?: DeliveryResult;
     lastTest?: DeliveryResult;
@@ -594,6 +598,8 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
                     origin: destination.origin,
                     host: url.host,
                     https: url.protocol === 'https:',
+                    byName: net.isIP(url.hostname.replace(/^\[|\]$/g, '')) === 0,
+                    sendsToken: destination.token !== undefined,
                     ...(destination.lastDelivery ? { lastDelivery: destination.lastDelivery } : {}),
                     ...(destination.lastTest ? { lastTest: destination.lastTest } : {}),
                 };

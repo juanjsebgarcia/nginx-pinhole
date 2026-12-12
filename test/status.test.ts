@@ -883,6 +883,8 @@ test('test alert: normal alerts are sent, limited and logged exactly as before',
         origin: 'https://hooks.example.com',
         host: 'hooks.example.com',
         https: true,
+        byName: true,
+        sendsToken: false,
         lastDelivery: { at: START, ok: false, error: 'The destination answered with HTTP status 500.' },
     });
 });

@@ -552,7 +552,8 @@ test('removing an invite visitor from the whitelist ends the invite; the link ca
     await redeem(R, token, IPV4_ONE).expect(200);
     const token2 = await adminToken(R);
     await R.admin
-        .post(`/admin/delete?ip=${IPV4_ONE}&whitelist=default&token=${token2}`)
+        .post(`/admin/delete?ip=${IPV4_ONE}&whitelist=default`)
+        .form({ token: token2 })
         .set('authorization', ADMIN_AUTH)
         .expect(303);
     await plain(R, IPV4_ONE).expect(403);

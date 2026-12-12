@@ -375,12 +375,12 @@ export const it: Messages = {
     'invites.error.notLive': "Questo invito non è più attivo, quindi non c'è nulla da revocare.",
     'invites.created.title': 'Invito creato',
     'invites.created.body':
-        'Per «{label}» sul servizio «{site}». Il link può essere aperto per la prima volta fino al {until}. Una volta aperto, funziona solo da quella rete, per {duration}.',
+        'Per «{label}» sul servizio «{site}». Il link si può usare fino al {until}: aprendolo compare una pagina con il pulsante «Attiva», e la rete da cui lo si preme ottiene l’accesso per {duration}. Dopo, il link funziona solo da quella rete.',
     'invites.created.once':
         '{b}Questo link è mostrato una sola volta.{/b} {product} non conserva il token, quindi non può mostrarlo di nuovo.',
     'invites.created.qrLabel': 'Codice QR del link di invito',
     'invites.created.qrCaption':
-        "Inquadralo con il dispositivo dell'ospite per aprire lì il link. La prima rete che lo apre è quella che ottiene l'accesso.",
+        'Scansionalo con il dispositivo dell’ospite e premi «Attiva» nella pagina che si apre. La rete da cui si preme «Attiva» è quella che ottiene l’accesso.',
     'invites.created.qrRefused':
         'Nessun codice QR: il link supera i {max} byte che {product} può inserirvi. Copia invece il link.',
     'invites.created.noPublicUrl':
@@ -701,4 +701,22 @@ export const it: Messages = {
     'unsaved.continue': 'Continua',
     'unsaved.relink':
         'Il nuovo link funziona già, ma non è stato possibile salvarlo nel file di stato: dopo un riavvio di {product} tornerebbe a funzionare il link vecchio e non questo. Il log ne indica il motivo.',
+    'invites.created.share':
+        'Mostrare il codice QR è il modo più sicuro per consegnare il link. Se invece lo invii, usa un messaggio privato. Le app che aprono i link per mostrarne un’anteprima non possono consumarlo, perché lo fa solo premere «Attiva», ma chiunque possa leggere il messaggio può premerlo per primo.',
+    'invites.shown.title': 'Link già mostrato',
+    'invites.shown.body':
+        'Questo link è stato mostrato una volta e non viene conservato, quindi non può essere mostrato di nuovo. Ricaricare la pagina o tornare indietro non crea un altro invito. Se hai perso il link, usa «Nuovo link» accanto all’invito.',
+    'release.title': 'Invito a {site}',
+    'release.body':
+        'Premi «Attiva» sul dispositivo che vuoi usare, collegato alla rete da cui lo userai. Il link funziona una volta: quella rete ottiene l’accesso per un po’, poi il link non funziona più da nessun’altra parte.',
+    'release.button': 'Attiva',
+    'release.refused.title': 'Questo link non può essere usato',
+    'release.refused.body':
+        'È già stato usato, è scaduto o è stato ritirato. Chiedine uno nuovo a chi te lo ha inviato.',
+    'status.alerts.plain':
+        'Gli avvisi verso {host} sono inviati in http semplice, non cifrati, con gli indirizzi dei visitatori e le etichette che contengono. Usa https o l’indirizzo IP privato del destinatario.',
+    'status.alerts.plainToken':
+        'Il token di accesso ntfy (ALERT_NTFY_TOKEN) viene inviato con ogni avviso, quindi chiunque veda questo traffico può leggerlo e usarlo.',
+    'status.alerts.plainName':
+        '{host} è un nome, non un indirizzo: qualsiasi dispositivo della tua rete che risponde a quel nome riceve gli avvisi. Qualsiasi dispositivo può rivendicare un nome .local.',
 };

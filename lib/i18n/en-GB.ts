@@ -384,12 +384,17 @@ export const enGB = {
     'invites.created.title': 'Invite created',
     // {until} is a date and time; {duration} is "4 hours" or "3 days" as in the form
     'invites.created.body':
-        'For "{label}" on service "{site}". The link can be opened for the first time until {until}. Once it has been opened, it works only from that network, for {duration}.',
+        'For "{label}" on service "{site}". The link can be used until {until}: opening it shows a page with a Release button, and the network that presses it gets access for {duration}. After that the link works only from that network.',
     'invites.created.once':
         '{b}This link is shown only once.{/b} {product} does not keep the token, so it cannot show it again.',
     'invites.created.qrLabel': 'QR code of the invite link',
     'invites.created.qrCaption':
-        "Scan this with the guest's device to open the link there. The first network that opens it is the one that gets access.",
+        "Scan this with the guest's device and press Release on the page it opens. The network that presses Release is the one that gets access.",
+    'invites.created.share':
+        'Showing the QR code is the safest way to hand the link over. If you send it instead, use a private message. Apps that open links to show a preview cannot use it up, as only pressing Release does, but anyone who can read the message can press it first.',
+    'invites.shown.title': 'Link already shown',
+    'invites.shown.body':
+        'This link was shown once and is not kept, so it cannot be shown again. Reloading the page or going back does not make another invite. If the link is lost, use New link beside the invite.',
     // {max} is 213
     'invites.created.qrRefused':
         'No QR code is shown: the link is longer than the {max} bytes that {product} can put in one. Copy the link instead.',
@@ -671,6 +676,13 @@ export const enGB = {
         'No test was sent: one went to {host} less than {seconds} seconds ago. Wait a moment and press the button again.',
     'status.alerts.testOk': 'Test alert sent to {host}: OK. It should have arrived by now.',
     'status.alerts.testFailed': 'Test alert sent to {host}: failed.',
+    // {host} is the host name or address of the destination
+    'status.alerts.plain':
+        'Alerts to {host} are sent over plain http, unencrypted, with the visitor addresses and labels in them. Use https, or the private IP address of the receiver.',
+    'status.alerts.plainToken':
+        'The ntfy access token (ALERT_NTFY_TOKEN) is sent with every alert, so whatever sees this traffic can read it and use it.',
+    'status.alerts.plainName':
+        '{host} is a name, not an address: any device on your network that answers to that name receives the alerts. Any device can claim a .local name.',
     'status.alerts.note':
         'A test is a real notification, marked as a test, sent the same way as every other alert; this page waits up to 5 seconds for the answer. At most one test per destination every {seconds} seconds.',
     'status.traffic': 'Traffic accounting',
@@ -731,6 +743,17 @@ export const enGB = {
     'unsaved.continue': 'Continue',
     'unsaved.relink':
         'The new link works now, but it could not be saved in the state file: after a restart of {product} the old link would work again and this one would not. The log says why.',
+
+    // ---- the page a guest sees on opening an invite link (not an admin page) ----
+    // {site} is the name of the service
+    'release.title': 'Invitation to {site}',
+    // "Release" is the button below; say it as the button says it
+    'release.body':
+        'Press Release on the device you want to use, on the network you will use it from. The link works once: that network gets access for a while, and the link then stops working anywhere else.',
+    'release.button': 'Release',
+    'release.refused.title': 'This link cannot be used',
+    'release.refused.body':
+        'It has been used already, has expired or was withdrawn. Ask whoever sent it for a new one.',
 } as const satisfies Record<string, string | Plural>;
 
 export type Base = typeof enGB;

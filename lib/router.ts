@@ -13,6 +13,9 @@ export type ErrorHandler<Res extends ServerResponse> = (
 interface Options {
     // called when a URL or Host header cannot be parsed, before the 400 is sent
     onBadRequest?: (req: IncomingMessage) => void;
+    // headers every answer starts with, the 400 above and the error answers
+    // included; a handler may replace any of them
+    headers?: Readonly<Record<string, string>>;
 }
 
 // A small middleware runner on node:http.
@@ -42,9 +45,11 @@ export class Router<Res extends ServerResponse = ServerResponse> {
     readonly #normalHandlers: { handler: Handler<Res>; route: Route }[] = [];
     readonly #errorHandlers: { handler: ErrorHandler<Res>; route: Route }[] = [];
     readonly #onBadRequest: Options['onBadRequest'];
+    readonly #headers: Readonly<Record<string, string>>;
 
-    constructor({ onBadRequest }: Options = {}) {
+    constructor({ onBadRequest, headers = {} }: Options = {}) {
         this.#onBadRequest = onBadRequest;
+        this.#headers = headers;
         this.server.on('request', (req: IncomingMessage, res: ServerResponse) => {
             this.#handle(req, res as Res).catch((e: unknown) => {
                 console.error(e);
@@ -68,6 +73,7 @@ export class Router<Res extends ServerResponse = ServerResponse> {
     }
 
     async #handle(req: IncomingMessage, res: Res): Promise<void> {
+        for (const [name, value] of Object.entries(this.#headers)) res.setHeader(name, value);
         let pathname: string;
         try {
             pathname = new URL(req.url ?? '', `http://${req.headers.host ?? 'localhost'}`).pathname;

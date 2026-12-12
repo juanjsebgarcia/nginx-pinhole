@@ -74,6 +74,12 @@ const SEVERITY: Readonly<Record<ActivityKind, Severity>> = {
     traffic_reset: 'notice',
 };
 
+// whether a word read back from the database names a kind of event this version knows
+export const isActivityKind = (value: string): value is ActivityKind => Object.hasOwn(SEVERITY, value);
+export const severityOf = (kind: ActivityKind): Severity => SEVERITY[kind];
+const SEVERITIES: readonly string[] = ['info', 'notice', 'warning', 'alert'];
+export const isSeverity = (value: string): value is Severity => SEVERITIES.includes(value);
+
 const COALESCED: readonly ActivityKind[] = ['failed_attempt', 'admin_login_failed'];
 
 const cut = (value: string | undefined): string | undefined => value?.slice(0, MAX_TEXT);
