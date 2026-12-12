@@ -68,7 +68,8 @@ IP whitelisting is weak authentication. It is better than leaving a service open
 ## How the template is set up, and why
 
 - **Port 3000 (the verify port) is not published.** NPM reaches it over the shared Docker network as `http://nginx-pinhole:3000`. Nothing else needs it, and it should not be reachable from your LAN or the internet.
-- **Port 3001 (the admin pages) is published on the server**, for your own network. Do not forward it on your router. The password is sent with HTTP Basic authentication; from outside, use a VPN.
+- **Port 3001 (the admin pages) is published on every address of the server**, for your own network. Do not forward it on your router. The pages are plain HTTP and the password travels with every request (HTTP Basic authentication), so anyone who can watch your network can read it. From outside, use a VPN. Or remove the port mapping and reach the pages through NPM instead: a proxy host for `http://nginx-pinhole:3001` with a certificate, Force SSL and an access list that admits only your own addresses.
+- **It is limited to 256 MB of memory** (`--memory=256m` in Extra Parameters). It uses about 80 MB at rest and stayed under 150 MB under heavy load in testing.
 - **It runs as `nobody:users` (99:100)** through `--user 99:100` in Extra Parameters, so it can read and write the appdata folders the way Unraid creates them. The image's own default is user 65532, which could not write to them.
 - **It is locked down:** read-only filesystem, no capabilities, no new privileges (also in Extra Parameters). The only writable place is the State folder.
 - **The time zone** comes from Unraid automatically.
@@ -76,12 +77,12 @@ IP whitelisting is weak authentication. It is better than leaving a service open
 
 ### If NPM is on the default bridge network
 
-Containers on Unraid's default `bridge` cannot find each other by name. Moving NPM to a custom network is the better fix. If you cannot: edit the container, press **Add another Path, Port, Variable, Label or Device**, add a Port with container port 3000 and host port 3000, and (in the advanced view) set **Address the proxy uses** to `http://YOUR-UNRAID-IP:3000`. Port 3000 is then reachable from your LAN, so never forward it.
+Containers on Unraid's default `bridge` cannot find each other by name. Moving NPM to a custom network is the better fix. If you cannot: edit the container, press **Add another Path, Port, Variable, Label or Device**, publish port 3000 on Docker's bridge address only, by adding `-p 172.17.0.1:3000:3000` to **Extra Parameters**, and (in the advanced view) set **Address the proxy uses** to `http://172.17.0.1:3000`. Do not add an ordinary Port mapping for 3000: that publishes it on every address of the server, and then any device on your LAN can ask Pinhole about visitors, log them out, and guess keys without going through NPM. Never forward it on your router.
 
 ## Optional extras (advanced view)
 
 - **Alerts** to ntfy or a webhook for logins, lockouts and invites.
-- **Traffic accounting:** how much data each visitor and key uses, from nginx's access log. The Setup page shows the lines for NPM.
+- **Traffic accounting:** how much data each visitor and key uses, from nginx's access log. The Setup page shows the lines for NPM. Set **Traffic: who may send** to NPM's address or your custom network's range; left empty, any device on your network can make up traffic figures (they never decide who gets in).
 
 Both are described in the project documentation (`docs/alerts.md` and `docs/traffic.md`).
 
@@ -91,6 +92,7 @@ Both are described in the project documentation (`docs/alerts.md` and `docs/traf
 - **`Cannot read CONFIG_FILE`:** the file is not at `/mnt/user/appdata/nginx-pinhole/config/pinhole.json`, or is not readable by `nobody:users`.
 - **NPM shows the proxy host as offline after pasting the snippet:** nginx could not find `nginx-pinhole`. The two containers are not on the same custom network, or the container has another name.
 - **Everyone gets a 403, the key too:** use Check setup. Most often the snippet is on the wrong proxy host or names the wrong service.
+- **Everyone gets an error after updating or recreating the container:** NPM looked up `nginx-pinhole` when it started and may still use the old address. Restart NPM after Pinhole gets a new address.
 
 ## Where to ask
 

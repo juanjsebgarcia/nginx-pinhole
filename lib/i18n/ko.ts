@@ -496,7 +496,7 @@ export const ko: Messages = {
         'X-Forwarded-For 값({ip})이 프록시 자신의 주소였습니다. "proxy_set_header X-Forwarded-For $realip_remote_addr;"를 사용하세요. 이미 그렇게 되어 있다면 프록시가 실행되는 기기에서 링크를 연 것입니다. 모바일 데이터를 쓰는 휴대폰에서 여세요.',
     'probe.address.private.title': '주소가 사설 주소였습니다',
     'probe.address.private.detail':
-        'X-Forwarded-For 값({ip})이 인터넷상의 주소가 아닙니다. 집 네트워크에서 링크를 열었다면 모바일 데이터를 쓰는 휴대폰(Wi-Fi 끔)에서 확인을 다시 실행하세요. 밖에서 열었다면 프록시 앞의 무언가(주소를 바꿔 쓰는 공유기, Docker의 포트 포워딩, 다른 프록시 또는 CDN)가 방문자를 가리고 있습니다. 모든 방문자가 이 주소 하나를 함께 쓰게 되어 한 번의 로그인으로 모두가 허용됩니다. 먼저 프록시가 실제 주소를 볼 수 있게 하세요(nginx: real_ip 모듈).',
+        'X-Forwarded-For 값({ip})이 인터넷상의 주소가 아닙니다. 집 네트워크에서 링크를 열었다면 모바일 데이터를 쓰는 휴대폰(Wi-Fi 끔)에서 확인을 다시 실행하세요. 밖에서 열었다면 프록시 앞의 무언가(주소를 바꿔 쓰는 공유기, Docker의 포트 포워딩, 다른 프록시 또는 CDN)가 방문자를 가리고 있습니다. 모든 방문자가 이 주소 하나를 함께 쓰게 되어 한 번의 로그인으로 모두가 허용됩니다. 방문자의 연결이 각자의 주소 그대로 프록시에 직접 도달하게 하는 것이 가장 좋습니다. 다른 프록시나 CDN을 앞에 두어야 한다면 그것만 대상으로 real_ip를 설정하고 대신 $remote_addr를 전달하세요(프록시 설정 문서의 "Behind a CDN" 참고). real_ip가 사설 주소 대역 전체를 신뢰하게 하지 마세요. 그 대역의 어떤 기기든 자기 주소를 마음대로 정할 수 있게 됩니다.',
     'probe.address.public.title': '주소가 공인 주소였습니다',
     'probe.address.public.detail': '{ip}. 집 주소가 아니라 휴대폰의 주소여야 합니다.',
     'probe.address.countryUnknown': '국가 알 수 없음',

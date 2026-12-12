@@ -10,6 +10,7 @@ services:
     security_opt:
       - no-new-privileges # forbid container from elevating privileges
     read_only: true # read-only filesystem
+    mem_limit: 256m # about 80 MB at rest, under 150 MB under heavy load; see docs/installation.md
     volumes:
       - ./pinhole.json:/config/pinhole.json:ro # the policy file; see pinhole.example.json
       # where the whitelists are kept across restarts (the root filesystem is read-only);

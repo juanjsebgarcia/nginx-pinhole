@@ -201,11 +201,12 @@ export const createApp = (
     };
 
     const rejectOtherMethods =
-        (allowPOST?: RegExp): ((req: IncomingMessage, res: AppResponse) => void) =>
+        ({ post, head }: { post?: RegExp; head?: RegExp } = {}): ((req: IncomingMessage, res: AppResponse) => void) =>
         (req, res) => {
-            if (req.method === 'POST' && allowPOST?.test(res.locals.url.pathname)) {
-                return;
-            }
+            const { pathname } = res.locals.url;
+            if (req.method === 'POST' && post?.test(pathname)) return;
+            // node:http sends the headers of a HEAD answer and leaves out its body
+            if (req.method === 'HEAD' && head?.test(pathname)) return;
             if (req.method !== 'GET') {
                 res.locals.logger.error(`Unsupported method "${req.method ?? ''}" attempt.`);
                 res.statusCode = 405;
@@ -242,7 +243,10 @@ export const createApp = (
     // ---- the verify app: what the reverse proxy talks to ----
     const app: App = Object.assign(new Router<AppResponse>(routerOptions), { persistence });
     addCommonHandlers(app);
-    app.use(null, rejectOtherMethods());
+    // nginx's error_page keeps a HEAD a HEAD on its way to /release, so a HEAD of
+    // an invite link must get the same answer there as a GET, not a 405
+    const releaseRoute = new RegExp(`^${RELEASE_ROUTE}/?$`);
+    app.use(null, rejectOtherMethods({ head: releaseRoute }));
 
     // liveness probe for the container health check: bare on purpose, and
     // logged at debug only because Docker polls it every few seconds
@@ -265,7 +269,7 @@ export const createApp = (
     });
 
     // the page of an invite link, which nginx asks for when /verify answers 401
-    app.use(new RegExp(`^${RELEASE_ROUTE}/?$`), releasePage(now, invites, policyProvider));
+    app.use(releaseRoute, releasePage(now, invites, policyProvider));
 
     app.use(
         /^\/verify\/?$/,
@@ -357,7 +361,7 @@ export const createApp = (
         };
 
         addCommonHandlers(admin);
-        admin.use(null, rejectOtherMethods(postRoutes));
+        admin.use(null, rejectOtherMethods({ post: postRoutes }));
         admin.use(null, adminAuth(tokenChecker(adminPassword), new AdminGuard(now), activity));
         admin.use(null, adoptCookies(ctx));
         // the plain addresses, and the old overview, lead to the overview

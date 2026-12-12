@@ -23,13 +23,17 @@ IMPORTANT: this is weak authentication. Letting an address in lets in everyone b
 
 BEFORE THE FIRST START
 1. Create the policy file pinhole.json in the Config folder below (by default /mnt/user/appdata/nginx-pinhole/config/pinhole.json). The container refuses to start without it. The project README has an example (pinhole.example.json): one entry per service, each with long random keys.
-2. Network Type: choose the custom Docker network that Nginx Proxy Manager is on (many people call it proxynet; create one with: docker network create proxynet). On a custom network NPM reaches Pinhole by name, at http://nginx-pinhole:3000, and the verify port is never published on the server. The default bridge network has no names: see the support thread if you must use it.
+2. Network Type: choose the custom Docker network that Nginx Proxy Manager is on (many people call it proxynet; create one with: docker network create proxynet). On a custom network NPM reaches Pinhole by name, at http://nginx-pinhole:3000, and the verify port is never published on the server. The default bridge network has no names: if you must use it, publish the verify port only as the Address the proxy uses setting below says, never on every address of the server.
 3. Set an admin password of at least 12 characters.
 
 AFTER INSTALL
 Open the admin pages (WebUI, port 3001, user admin), go to Setup, and copy the Nginx Proxy Manager snippet for your service into the proxy host's Advanced tab. The Check setup button on that page tells you whether the proxy is wired correctly.
 
-Do not forward port 3000 or 3001 on your router. The admin pages are for your own network.</Overview>
+ADMIN PAGES
+They are published on port 3001 of every address of the server, over plain HTTP, and the password travels with each request (HTTP Basic authentication). Anyone who can watch your local network can read it. Do not forward port 3000 or 3001 on your router. To use the admin pages from elsewhere, use a VPN; or remove the port mapping and add a proxy host for http://nginx-pinhole:3001 in Nginx Proxy Manager, with HTTPS forced and an access list that admits only your own addresses.
+
+MEMORY
+Extra Parameters limits the container to 256 MB (--memory=256m). Pinhole uses about 80 MB at rest and stayed under 150 MB under heavy load in testing.</Overview>
   <Category>Security: Network:Proxy</Category>
   <WebUI>http://[IP]:[PORT:3001]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/juanjsebgarcia/nginx-pinhole/master/unraid/nginx-pinhole.xml</TemplateURL>
@@ -37,8 +41,9 @@ Do not forward port 3000 or 3001 on your router. The admin pages are for your ow
   <Icon>https://raw.githubusercontent.com/juanjsebgarcia/nginx-pinhole/master/unraid/icon.png</Icon>
   <!-- Runs as Unraid's nobody:users (99:100), which owns the appdata folders
        Unraid creates, so the state folder is writable and the config file
-       readable. The rest is the hardening of docker-compose.yaml. -->
-  <ExtraParams>--user 99:100 --init --read-only --cap-drop=ALL --security-opt=no-new-privileges</ExtraParams>
+       readable. The rest is the hardening of docker-compose.yaml, and the
+       memory limit docs/installation.md recommends. -->
+  <ExtraParams>--user 99:100 --init --read-only --cap-drop=ALL --security-opt=no-new-privileges --memory=256m</ExtraParams>
   <PostArgs/>
   <CPUset/>
   <DateInstalled/>
@@ -47,19 +52,20 @@ Do not forward port 3000 or 3001 on your router. The admin pages are for your ow
   <Requires>Nginx Proxy Manager (or another nginx with auth_request) on the same custom Docker network. A policy file, pinhole.json, in the Config folder before the first start.</Requires>
   <ExtraSearchTerms>nginx proxy manager npm auth_request forward auth whitelist allowlist jellyfin emby plex tv niw</ExtraSearchTerms>
   <License>EUPL-1.2</License>
-  <Config Name="Admin pages port" Target="3001" Default="3001" Mode="tcp" Description="Port on the Unraid server for the admin pages (user admin). For your own network only: never forward it on your router. The password is sent with HTTP Basic authentication, so from outside use a VPN." Type="Port" Display="always" Required="true" Mask="false">3001</Config>
+  <Config Name="Admin pages port" Target="3001" Default="3001" Mode="tcp" Description="Port on the Unraid server for the admin pages (user admin), on every address of the server. For your own network only: never forward it on your router. The pages are plain HTTP and the password is sent with every request, so anyone who can watch your network can read it. From outside, use a VPN, or remove this port and reach the pages through a Nginx Proxy Manager proxy host with HTTPS and an access list." Type="Port" Display="always" Required="false" Mask="false">3001</Config>
   <Config Name="Admin password" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Password for the admin pages, at least 12 characters. The container refuses to start with a shorter one." Type="Variable" Display="always" Required="true" Mask="true"/>
   <Config Name="Config folder" Target="/config" Default="/mnt/user/appdata/nginx-pinhole/config" Mode="ro" Description="Folder that holds the policy file pinhole.json (services and keys). Create the file before the first start. Mounted read-only. The file holds secrets: keep it readable by nobody:users (99:100) only." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/nginx-pinhole/config</Config>
   <Config Name="State folder" Target="/state" Default="/mnt/user/appdata/nginx-pinhole/state" Mode="rw" Description="Where the list of admitted addresses and the invites are kept, so that an update or a reboot does not lock a TV out. Must be writable by nobody:users (99:100), which is how Unraid creates it." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/nginx-pinhole/state</Config>
   <Config Name="Policy file" Target="CONFIG_FILE" Default="/config/pinhole.json" Mode="" Description="Path of the policy file inside the container. Change it only if your file has another name." Type="Variable" Display="advanced" Required="true" Mask="false">/config/pinhole.json</Config>
   <Config Name="State file" Target="STATE_FILE" Default="/state/state.db" Mode="" Description="Path of the state file inside the container. Empty keeps everything in memory only, and a restart then lets nobody back in until they log in again." Type="Variable" Display="advanced" Required="false" Mask="false">/state/state.db</Config>
   <Config Name="Admin port (in the container)" Target="ADMIN_PORT" Default="3001" Mode="" Description="Port the admin pages listen on inside the container. Leave it at 3001 and change the Admin pages port above instead; if you do change it, the port mapping's container port must change too." Type="Variable" Display="advanced" Required="true" Mask="false">3001</Config>
-  <Config Name="Address the proxy uses" Target="PROXY_UPSTREAM" Default="http://nginx-pinhole:3000" Mode="" Description="How Nginx Proxy Manager reaches this container. Only used in the snippets the Setup page shows. On a shared custom network it is http://nginx-pinhole:3000 (the container's name). If you published port 3000 instead, use http://YOUR-UNRAID-IP:3000." Type="Variable" Display="advanced" Required="false" Mask="false">http://nginx-pinhole:3000</Config>
+  <Config Name="Address the proxy uses" Target="PROXY_UPSTREAM" Default="http://nginx-pinhole:3000" Mode="" Description="How Nginx Proxy Manager reaches this container. Only used in the snippets the Setup page shows. On a shared custom network it is http://nginx-pinhole:3000 (the container's name). On the default bridge network, publish port 3000 on Docker's bridge address only (add -p 172.17.0.1:3000:3000 to Extra Parameters) and use http://172.17.0.1:3000: published on every address, port 3000 lets any device on your network ask about visitors and log them out." Type="Variable" Display="advanced" Required="false" Mask="false">http://nginx-pinhole:3000</Config>
   <Config Name="Log level" Target="LOG_LEVEL" Default="info|debug|notice|warn|error|crit" Mode="" Description="How much goes to the container log. debug logs every request." Type="Variable" Display="advanced" Required="false" Mask="false">info</Config>
   <Config Name="Admin language" Target="ADMIN_LANGUAGE" Default="" Mode="" Description="Optional. The admin pages follow the browser's language. This sets the language for browsers that ask for none of the 20 they come in, for example en-GB, de, ja or nb (docs/admin-panel.md in the project lists them all). Empty means British English. Any other value stops the start." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Alerts: ntfy topic URL" Target="ALERT_NTFY_URL" Default="" Mode="" Description="Optional. Send an alert for logins, lockouts and invites to this ntfy topic, for example https://ntfy.sh/a-long-random-topic. The topic name is a secret." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Alerts: ntfy token" Target="ALERT_NTFY_TOKEN" Default="" Mode="" Description="Optional. Access token for a protected ntfy topic. Needs the ntfy topic URL." Type="Variable" Display="advanced" Required="false" Mask="true"/>
   <Config Name="Alerts: webhook URL" Target="ALERT_WEBHOOK_URL" Default="" Mode="" Description="Optional. Send one JSON document per alert to this URL. https only, except for addresses on your own network." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Traffic: syslog port" Target="TRAFFIC_SYSLOG_PORT" Default="" Mode="" Description="Optional. UDP port (for example 5514) on which nginx's access log arrives, to show how much data each visitor and key uses. It is used over the shared Docker network only: do not publish it. The Setup page shows the nginx lines to add." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Traffic: who may send" Target="TRAFFIC_SYSLOG_ALLOW" Default="" Mode="" Description="Optional, with the traffic syslog port. Addresses or ranges (comma-separated) whose access log is accepted. Empty accepts any private address, so any device on your network could make up traffic figures. Set it to Nginx Proxy Manager's address, or to the range of the custom network you share (docker network inspect proxynet shows it). The figures never decide who gets in." Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="Traffic: count uploads" Target="TRAFFIC_UPLOAD" Default="" Mode="" Description="Optional. Set to true to count what visitors send as well as what they receive. Needs the traffic syslog port; leave empty otherwise." Type="Variable" Display="advanced" Required="false" Mask="false"/>
 </Container>

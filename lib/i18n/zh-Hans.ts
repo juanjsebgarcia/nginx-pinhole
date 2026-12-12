@@ -468,7 +468,7 @@ export const zhHans: Messages = {
         'X-Forwarded-For 为 {ip}，这是代理自己的地址：请使用 "proxy_set_header X-Forwarded-For $realip_remote_addr;"。如果已经这样写了，说明链接是在运行代理的机器上打开的：请改用使用移动数据的手机打开。',
     'probe.address.private.title': '该地址是私有地址',
     'probe.address.private.detail':
-        'X-Forwarded-For 为 {ip}，这不是互联网上的地址。如果链接是在家庭网络内打开的，请用使用移动数据（关闭 Wi-Fi）的手机重新检查。如果是从外部打开的，说明代理前面有东西（改写地址的路由器、Docker 的端口转发、另一个代理或 CDN）隐藏了访客：所有访客会共用这一个地址，一人登录就会放行所有人。请先让代理看到真实地址（nginx：real_ip 模块）。',
+        'X-Forwarded-For 为 {ip}，这不是互联网上的地址。如果链接是在家庭网络内打开的，请用使用移动数据（关闭 Wi-Fi）的手机重新检查。如果是从外部打开的，说明代理前面有东西（改写地址的路由器、Docker 的端口转发、另一个代理或 CDN）隐藏了访客：所有访客会共用这一个地址，一人登录就会放行所有人。最好让访客的连接以他们自己的地址直接到达代理。如果必须在前面保留另一个代理或 CDN，请只为它设置 real_ip，并改为传递 $remote_addr，参见代理设置文档中的“Behind a CDN”。切勿让 real_ip 信任整个私有地址段：那样该地址段内的任何设备都可以自选地址。',
     'probe.address.public.title': '该地址是公网地址',
     'probe.address.public.detail': '{ip}。它应该是手机的地址，而不是您家的地址。',
     'probe.address.countryUnknown': '国家未知',

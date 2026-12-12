@@ -33,9 +33,12 @@ Nginx Proxy Manager qualifies too. Its image is built on the project's own `ngin
 ```yaml
     environment:
       - TRAFFIC_SYSLOG_PORT=5514
+      - TRAFFIC_SYSLOG_ALLOW=172.20.0.0/16   # the shared Docker network's subnet, or the proxy's own address
 ```
 
 Keep the UDP port on the Docker network. Never publish it.
+
+**Set `TRAFFIC_SYSLOG_ALLOW`.** Unset, it accepts datagrams from every private and loopback address. Then any other container on the Docker network, and any device on your home network that can reach the port, can make up figures for any visitor or key: inflate one, or bury a real spike in noise. Set it to the proxy's address if the proxy has a fixed one, or else to the subnet of the Docker network the two share (`docker network inspect proxynet` shows it).
 
 ## The nginx side
 

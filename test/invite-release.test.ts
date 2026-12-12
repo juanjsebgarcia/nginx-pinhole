@@ -6,7 +6,8 @@ import { parseRange } from '../lib/cidr.ts';
 import { isPrefetch, isPreviewOrPrefetch, landingPath, visitorMethod } from '../lib/invite_release.ts';
 import { filePolicyProvider, parseConfig } from '../lib/policy.ts';
 import { parseInterval } from '../lib/time.ts';
-import { ADMIN_AUTH, IPV4_ONE, IPV4_TWO, startApp } from './helpers.ts';
+import { ADMIN_AUTH, IPV4_ONE, IPV4_TWO, send, startApp } from './helpers.ts';
+import type { Reply } from './helpers.ts';
 import type { IncomingMessage } from 'node:http';
 
 // The guest's side of an invite: opening the link shows a page with a Release
@@ -209,6 +210,40 @@ test('/release changes nothing and says nothing about links it does not know', a
     assert.equal(bodies.size, 1, 'the refusals differ');
     // only GET, as for everything on this port
     await R.post('/release?films').set('x-forwarded-for', IPV4_ONE).set('x-original-uri', `/?${token}`).expect(405);
+});
+
+test('a HEAD of an invite link gets the answer a GET gets, without a body, and logs no error', async (t) => {
+    // nginx's error_page passes a HEAD on to /release as a HEAD
+    const { token, release, R } = await rig(t);
+    const head = (uri: string) =>
+        send({
+            port: R.port,
+            method: 'HEAD',
+            path: '/release?films',
+            headers: { 'x-forwarded-for': IPV4_ONE, 'x-original-uri': uri },
+        });
+    const lines: string[] = [];
+    const original = console.log;
+    console.log = (line) => lines.push(String(line));
+    let pending: Reply;
+    let unknown: Reply;
+    try {
+        pending = await head(`/?${token}`);
+        unknown = await head(`/?${'x'.repeat(43)}`);
+    } finally {
+        console.log = original;
+    }
+    assert.equal(pending.status, 401);
+    assert.equal(pending.text, '');
+    assert.match(pending.headers['content-type'] ?? '', /^text\/html/);
+    assert.equal(pending.headers['cache-control'], 'no-store');
+    assert.equal(unknown.status, 403);
+    assert.equal(unknown.text, '');
+    assert.ok(!lines.some((line) => line.includes('Unsupported method')), 'the HEAD was refused');
+    // a HEAD uses nothing: the link is still pending
+    assert.match((await release(IPV4_ONE).expect(401)).text, /Release<\/button>/);
+    // and HEAD is answered on /release only
+    assert.equal((await send({ port: R.port, method: 'HEAD', path: '/approve' })).status, 405);
 });
 
 test('the method of the visitor, previews and prefetches, and the path after a release', () => {
