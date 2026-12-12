@@ -468,7 +468,7 @@ export const zhHant: Messages = {
         'X-Forwarded-For 為 {ip}，這是代理伺服器自己的位址：請使用 "proxy_set_header X-Forwarded-For $realip_remote_addr;"。如果已經這樣寫了，表示連結是在執行代理伺服器的機器上開啟的：請改用使用行動數據的手機開啟。',
     'probe.address.private.title': '該位址是私人位址',
     'probe.address.private.detail':
-        'X-Forwarded-For 為 {ip}，這不是網際網路上的位址。如果連結是在家用網路內開啟的，請用使用行動數據（關閉 Wi-Fi）的手機重新檢查。如果是從外部開啟的，表示代理伺服器前面有東西（改寫位址的路由器、Docker 的連接埠轉送、另一個代理伺服器或 CDN）隱藏了訪客：所有訪客會共用這一個位址，一人登入就會放行所有人。請先讓代理伺服器看到真實位址（nginx：real_ip 模組）。',
+        'X-Forwarded-For 為 {ip}，這不是網際網路上的位址。如果連結是在家用網路內開啟的，請用使用行動數據（關閉 Wi-Fi）的手機重新檢查。如果是從外部開啟的，表示代理伺服器前面有東西（改寫位址的路由器、Docker 的連接埠轉送、另一個代理伺服器或 CDN）隱藏了訪客：所有訪客會共用這一個位址，一人登入就會放行所有人。最好讓訪客的連線以他們自己的位址直接到達代理伺服器。如果必須在前面保留另一個代理伺服器或 CDN，請只為它設定 real_ip，並改為傳遞 $remote_addr，參見代理伺服器設定文件中的「Behind a CDN」。切勿讓 real_ip 信任整個私有位址範圍：那樣該範圍內的任何裝置都可以自選位址。',
     'probe.address.public.title': '該位址是公用位址',
     'probe.address.public.detail': '{ip}。它應該是手機的位址，而不是您家的位址。',
     'probe.address.countryUnknown': '國家未知',
