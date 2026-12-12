@@ -97,7 +97,37 @@ An `h2c` upgrade is refused because, once a proxy has passed it on, the connecti
 
 If Pinhole is down, or answers anything other than 200, the proxy refuses the request.
 
-A request with an unparsable URL or `Host` header gets a 400. Every path answers GET only.
+A request with an unparsable URL or `Host` header gets a 400. Every path answers GET only, except `/release`, which answers HEAD the same way as GET (without the page), because nginx passes a visitor's HEAD of an invite link on to it unchanged.
+
+## Ending access
+
+Access ends when the fixed or the sliding timeout runs out, with `?LOGOUT`, with **Kick** in the admin panel, when an invite is revoked, or when a key expires or is removed from the policy file (at the next start). From that moment every new request is refused.
+
+A request that is already running carries on. The proxy asks Pinhole once per request, when it starts, so a video already playing as a single download, an app's live connection (a WebSocket) or another long stream continues until it ends or the device disconnects. How to cut those at once: [WebSockets and long streams](proxy-setup.md#websockets-and-long-streams).
+
+`?LOGOUT` needs no key, so any web page that a person on the admitted network opens can make their browser fetch it, and so end that network's access. It lets nobody in; whoever was admitted opens the link again.
+
+## Where keys end up
+
+A key travels in the address, so it is written wherever addresses are:
+
+- **The browser's history** on the device that opened the link. On a device that is not yours (a hotel TV's browser, a borrowed laptop), clear the history afterwards, or use an [invite](invites.md), which works once.
+- **The proxy's access logs.** nginx logs the whole address, query string included, for every request. Nginx Proxy Manager keeps a log per proxy host under `/data/logs`. Keep those logs private and short-lived, or log protected hosts without the query string: a `log_format` of your own with `$uri` in place of `$request_uri`.
+- **Screenshots and chat messages** you send it in. Send it in a channel that does not fetch previews of links, or show the QR code of an invite instead.
+
+Pinhole itself never logs the query string (see [Logs](#logs)). If a key may have been seen, replace it in the policy file and restart.
+
+## The clock
+
+Timeouts, invite deadlines, key expiry dates and one-time codes are all judged by the clock of the machine Pinhole runs on. A container uses the host's clock. Keep it right, with NTP, which every common operating system runs by default.
+
+What a wrong clock does:
+
+- **Stepped back,** an entry or an invite that ran out while nobody asked about it can be usable again until the clock catches up.
+- **Running ahead, then corrected,** entries and invites made in the meantime last longer than they should, by the size of the error.
+- **Off by more than a few seconds,** correct one-time codes are refused, because only the code of the current 30 seconds is accepted.
+
+A small board without a battery-backed clock can start with an old time and correct it only when NTP answers. Start Pinhole only once the clock is set: on a system with systemd, enable `systemd-time-wait-sync` and start Docker after `time-sync.target`.
 
 ## Logs
 

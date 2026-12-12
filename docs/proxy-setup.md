@@ -221,6 +221,46 @@ forward_auth http://nginx-pinhole:3000 {
 
 Invites need nothing more in Caddy: `forward_auth` sends the visitor's method as `X-Forwarded-Method` by itself, and hands Pinhole's page with the **Release** button, and the redirect after it, straight to the visitor.
 
+## WebSockets and long streams
+
+The proxy asks Pinhole once for every request, when the request starts. A WebSocket, a stream of server-sent events or a long download is one request, however long it runs, so nothing asks again while it is open.
+
+So ending access, with **Kick**, `?LOGOUT`, an invite being revoked or a timeout running out, refuses every request that comes after it at once, but does not cut one that is already running. A video playing as a single download, an app's live connection (a WebSocket) or any other long stream carries on until it ends, or until the device or the service closes it. A stream also does not count as activity for the sliding timeout: only new requests do.
+
+Many media servers and photo libraries use WebSockets. To pass them on:
+
+- **Nginx Proxy Manager:** turn on **Websockets Support** on the proxy host.
+- **Plain nginx:** in the `location` that proxies the service, `proxy_http_version 1.1;`, `proxy_set_header Upgrade $http_upgrade;` and `proxy_set_header Connection $connection_upgrade;`, with the usual `map $http_upgrade $connection_upgrade { default upgrade; '' close; }` in the `http` block.
+- **Caddy:** nothing to do.
+
+Pinhole refuses `h2c` upgrades, which would turn the connection into a tunnel that the proxy never checks again (see [the order of the rules](how-it-works.md#the-order-of-the-rules)). WebSocket upgrades are not affected.
+
+### Cutting streams that are already open
+
+When a stream must stop now, not when it ends by itself:
+
+| How | What it does |
+|---|---|
+| Restart the proxy | Closes every open connection, everyone's. Devices that are still admitted reconnect on their own; the one you removed is refused when it tries. In Nginx Proxy Manager, restart its container. |
+| Reload nginx with `worker_shutdown_timeout` | A plain reload (`nginx -s reload`) leaves the old workers serving their open connections until those end. With `worker_shutdown_timeout 30s;` in the main context of `nginx.conf`, a reload closes them after 30 seconds. |
+| Stop the session in the service | Most media servers can end a playing session or sign a device out from their own dashboard. Restarting the service closes everything it serves. |
+| Caddy `stream_timeout` | `reverse_proxy { stream_timeout 1h }` closes a WebSocket after an hour, however busy it is. Apps reconnect, and the reconnection is a new request that Pinhole judges. It applies to WebSockets only, not to downloads or server-sent events. |
+
+nginx's `proxy_read_timeout` does not help here: it only closes a connection that has been quiet for that long, and a playing video or a live connection with keep-alive messages never is.
+
+## When an address changes
+
+nginx looks up the names in `proxy_pass` and `access_log syslog:server=` once, when it loads its configuration, and keeps using the addresses it found. Nginx Proxy Manager does the same.
+
+If Pinhole's container is recreated (an image update on some setups, a change of network, a restore) it can get a new address on the Docker network, and nginx keeps asking the old one. Usually nothing answers there and every request is refused. But if another container takes over the old address, nginx asks that container instead, and its answer decides: one that answers 200 to `/verify` lets everyone in.
+
+So:
+
+- **After recreating Pinhole, reload or restart the proxy** (in Nginx Proxy Manager, restart its container), or
+- **give Pinhole a fixed address** on the shared network and use that address in the snippets: `ipv4_address` under the network in Compose, or a fixed IP for the container on Unraid's custom network, with `PROXY_UPSTREAM` set to match.
+
+The same holds for the protected services themselves: after one of them gets a new address, reload the proxy, or nginx keeps sending its visitors to the old one.
+
 ## Checking the setup
 
 **Check setup** proves whether the proxy is wired correctly.
@@ -237,7 +277,7 @@ The page shows a checklist, and for everything that is wrong, what to change:
 | `X-Original-URI` arrived | "No X-Original-URI: add `proxy_set_header X-Original-URI $request_uri;`". |
 | The proxy asked for this service | "Request reached Nginx Pinhole as /verify?default but this is the jellyfin service". |
 | `X-Forwarded-For` was one valid address | Missing, not an IP address, or a list: "use `$realip_remote_addr`, not `$proxy_add_x_forwarded_for`". |
-| The address was a visitor's, and public | "X-Forwarded-For was 172.18.0.5, which is your proxy's own address". A private address is a warning: the link was opened from the home network, or something in front of the proxy hides visitors' addresses. |
+| The address was a visitor's, and public | "X-Forwarded-For was 172.18.0.5, which is your proxy's own address". A private address is a warning: the link was opened from the home network, or something in front of the proxy (a router, Docker's port forwarding, another proxy) hides visitors' addresses. The fix is to let visitors reach the proxy directly; if another proxy or a CDN must stay in front, trust it alone as in [Behind a CDN](#behind-a-cdn), never a whole private range. |
 | `real_ip` changes the visitor's address | A warning when nginx's `real_ip` settings turn the connection's address into another one, read from a request header (the snippet passes both). Pinhole uses the connection's address, so nobody can choose theirs; but behind a CDN every visitor would share the CDN's addresses: see [Behind a CDN](#behind-a-cdn). |
 | `x-nipw-*` headers | With a config file none should arrive. If some did, the proxy passes a visitor's headers through: harmless with a config file, dangerous with `LEGACY_HEADERS`. |
 

@@ -52,6 +52,22 @@ Hashing a key takes about 40 ms and 32 MiB. Pinhole hashes every key of the conf
 sqlite3 -readonly /path/state.db
 ```
 
+## Backups
+
+SQLite keeps recent changes in `state.db-wal` until it folds them into `state.db`, which happens only now and then on a quiet server. The three files belong together:
+
+- **Never delete or move `state.db-wal` or `state.db-shm`** while Pinhole runs or after it crashed, and never copy `state.db` alone. Everything since the last fold would be lost: a kick would come undone and the kicked device would be let in again, and recent logins and invites would go.
+- **While Pinhole runs,** copy with SQLite's own backup, which gives one consistent file and is safe alongside Pinhole:
+
+  ```
+  sqlite3 /path/state.db ".backup /path/backup/state-copy.db"
+  ```
+
+  The image has no `sqlite3`, so run it on the host, against the state folder.
+- **Or stop Pinhole first.** A clean stop folds everything into `state.db` and removes the other two files, so a plain copy of `state.db` is then complete. Backup tools that stop each container before copying its appdata do this.
+
+To restore, stop Pinhole, put the copy in place as `state.db` with no `-wal` or `-shm` file beside it, and start it. Entries whose time ran out while it was stopped are dropped at start.
+
 ## Schema
 
 Every time is in milliseconds since 1970 (UTC), every duration in milliseconds, every size in bytes.

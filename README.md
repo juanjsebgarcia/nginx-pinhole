@@ -21,7 +21,8 @@ Nginx Pinhole is a small self-hosted forward-auth service for nginx (`auth_reque
 - **Admitting an address admits everyone behind it.** On a rental's or a guest Wi-Fi that is every guest; on mobile data and some broadband (carrier-grade NAT) one address can be shared by many strangers. That is usually acceptable: they would still need your service's address and its own login, and the entry closes itself when its timeout runs out.
 - **Keep timeouts short on shared networks, and close the pinhole when you leave** (`?LOGOUT`, or **Kick** in the admin panel). Be more careful on networks you have a reason to distrust.
 - **A VPN is stronger for regular, long-term access.** WireGuard or Tailscale on your own devices is the better tool for everyday use. Pinhole is for the situations where issuing and managing long-lived VPN keys is not worthwhile: an evening at a friend's, a weekend in a holiday let, a guest's TV, and devices that cannot run a VPN at all.
-- **Keep Pinhole's own ports off the internet.** Only the reverse proxy should reach them.
+- **Closing a pinhole stops new requests, not running ones.** A video already playing as one download, or an app's live connection, carries on until it ends. To cut it at once, restart the proxy: see [WebSockets and long streams](docs/proxy-setup.md#websockets-and-long-streams).
+- **Keep Pinhole's own ports off the internet.** Only the reverse proxy should reach the `/verify` port, and only your own devices the admin panel.
 
 ## How it works
 
@@ -175,16 +176,16 @@ Every environment variable and every policy-file setting is listed in one place,
 
 | Page | What is in it |
 |---|---|
-| [Installation](docs/installation.md) | Unraid, Docker Compose, without Docker, image tags, health check |
+| [Installation](docs/installation.md) | Unraid, Docker Compose, without Docker, reaching the admin panel safely, memory, image tags, health check |
 | [Verifying the image](docs/verifying-the-image.md) | SBOMs, signed attestations, vulnerability scans |
-| [Proxy setup](docs/proxy-setup.md) | Nginx Proxy Manager, plain nginx, Caddy, every line explained, the Setup page, Check setup |
+| [Proxy setup](docs/proxy-setup.md) | Nginx Proxy Manager, plain nginx, Caddy, every line explained, the Setup page, WebSockets and long streams, address changes, Check setup |
 | [Configuration](docs/configuration.md) | Every environment variable and every policy setting |
-| [How requests are judged](docs/how-it-works.md) | The link and its host name, logout, lockout, the order of the rules, logs, what to do if you suspect trouble |
+| [How requests are judged](docs/how-it-works.md) | The link and its host name, logout, lockout, the order of the rules, ending access, where keys end up, the clock, logs, what to do if you suspect trouble |
 | [Invites](docs/invites.md) | Single-use links and QR codes for guests |
 | [Admin panel](docs/admin-panel.md) | Pages, themes, languages, Live view, the Status page |
 | [Alerts](docs/alerts.md) | ntfy and webhook notifications |
 | [Traffic accounting](docs/traffic.md) | Data per visitor and key from nginx's access log |
-| [The state database](docs/database.md) | What is stored, the schema, example queries |
+| [The state database](docs/database.md) | What is stored, backups, the schema, example queries |
 | [Migrating](docs/migrating.md) | From the original project, and from this project's old name |
 | [Development](docs/development.md) | Tests, checks, releasing |
 

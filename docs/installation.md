@@ -44,17 +44,19 @@ What the template does:
 
 | Setting | Value | Why |
 |---|---|---|
-| Admin panel | Port 3001 of the server | For your own network. Do not forward it on your router. |
+| Admin panel | Port 3001 on every address of the server | For your own network. Do not forward it on your router. See [Reaching the admin panel](#reaching-the-admin-panel). |
 | `/verify` port | Not published | The proxy reaches it as `http://nginx-pinhole:3000` over the shared network. |
 | `PROXY_UPSTREAM` | `http://nginx-pinhole:3000` | So the Setup page shows the right address. |
 | Config folder | `/mnt/user/appdata/nginx-pinhole/config`, read-only | Holds `pinhole.json`. |
 | State folder | `/mnt/user/appdata/nginx-pinhole/state` | Holds the [state database](database.md). |
 | User | `99:100` (`nobody:users`) | Owns the appdata folders Unraid creates. |
 | Hardening | Read-only filesystem, no capabilities, no new privileges | As in the Compose example. |
+| Memory | 256 MB (`--memory=256m` in Extra Parameters) | See [Memory](#memory). |
 
 Things to know:
 
-- Unraid's default `bridge` network has no container names. There you must add a port mapping for 3000 and set `PROXY_UPSTREAM` to `http://<server address>:3000`.
+- Unraid's default `bridge` network has no container names, so the proxy must reach Pinhole through a published port. Publish it on Docker's bridge address only: add `-p 172.17.0.1:3000:3000` to **Extra Parameters** and set `PROXY_UPSTREAM` to `http://172.17.0.1:3000`. Do not add an ordinary port mapping for 3000: that publishes it on every address of the server, and then any device on your network can call `/verify` directly with any `X-Forwarded-For` it likes, to see which addresses are admitted, to log them out, and to guess keys without ever being locked out. A custom network avoids all of this.
+- After the container is updated or recreated it may get a new address on the Docker network. Restart Nginx Proxy Manager then: see [When an address changes](proxy-setup.md#when-an-address-changes).
 - `pinhole.json` holds secrets. Keep it readable by `nobody:users` only.
 - The image has no shell, so the **Console** button does nothing.
 - The time zone comes from Unraid.
@@ -87,6 +89,12 @@ docker compose up -d
 
 To reach the admin panel from the machine itself, uncomment the `127.0.0.1:3001:3001` port line. Never publish either port to the internet.
 
+If the proxy cannot share a Docker network with Pinhole and must reach `/verify` through a published port, publish it on an address only the proxy uses (`127.0.0.1:3000:3000` for a proxy on the same machine), never on all addresses. Anything that can reach `/verify` can name any address in `X-Forwarded-For`.
+
+The example limits the container to 256 MB of memory (`mem_limit`). See [Memory](#memory).
+
+After recreating the container (`docker compose up -d` with a new image does), restart or reload the proxy, or give Pinhole a fixed address: see [When an address changes](proxy-setup.md#when-an-address-changes).
+
 ### State on a bind mount
 
 The container's filesystem is read-only, so the database goes on a volume. The image has a `/state` directory that anyone can write to, and a named volume copies it, so the example works whatever `user:` you run as.
@@ -115,6 +123,32 @@ docker pull ghcr.io/juanjsebgarcia/nginx-pinhole:latest
 Images are built for `amd64` and `arm64` and run as an unprivileged user (65532). Each comes with SBOMs and signed attestations: see [Verifying the image](verifying-the-image.md).
 
 The bundled GeoIP country database is refreshed from DB-IP on the 3rd of each month, and a new image is published. Pull again now and then to keep country matching accurate.
+
+## Reaching the admin panel
+
+The admin panel is plain HTTP on `ADMIN_PORT`, and the browser sends the password with every request (HTTP Basic authentication). Anyone who can watch the traffic between your browser and Pinhole can read it.
+
+- **Publish it as narrowly as you can.** In Compose, `127.0.0.1:3001:3001` reaches it from the machine itself only. The Unraid template publishes it on every address of the server, for your own network; never forward it on your router.
+- **From elsewhere, use a VPN** to your home network.
+- **Or put it behind the proxy, and publish nothing.** Add a proxy host for `http://nginx-pinhole:3001` with a certificate and HTTPS forced, and an access list that admits only your own addresses (in Nginx Proxy Manager, **Access Lists**).
+
+Wrong passwords are slowed down, not refused for good: see [the admin panel](admin-panel.md). That limits guessing; it does nothing against a password read off the network.
+
+## Memory
+
+Pinhole uses about 80 MB at rest. Under heavy load in testing, 440 visitors at 100 requests a second, it stayed under 150 MB; a home sees a few visitors and a few requests a second. A limit of **256 MB** leaves room to spare. The Unraid template sets it (`--memory=256m` in Extra Parameters), and so does the Compose example:
+
+```yaml
+services:
+  nginx-pinhole:
+    mem_limit: 256m
+```
+
+In the header modes the first login with each key also needs 32 MB for a moment, to hash it; that fits within the limit.
+
+## The clock
+
+Timeouts, invites, key expiry and one-time codes go by the clock of the machine Pinhole runs on. Keep it right with NTP. See [The clock](how-it-works.md#the-clock).
 
 ## Health check
 

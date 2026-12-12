@@ -14,8 +14,10 @@ Every published image comes with a software bill of materials (SBOM), is signed,
 This confirms that an image was built by this repository's workflow, from the commit it claims. It needs the [GitHub CLI](https://cli.github.com).
 
 ```
-gh attestation verify oci://ghcr.io/juanjsebgarcia/nginx-pinhole:1.2.3 --owner juanjsebgarcia
+gh attestation verify oci://ghcr.io/juanjsebgarcia/nginx-pinhole:1.2.3 --repo juanjsebgarcia/nginx-pinhole
 ```
+
+Use `--repo` with the full repository name, not `--owner`: `--owner` accepts an attestation made by any repository of that account, and only `--repo` says it was this one.
 
 ## Get the SBOM
 
@@ -42,7 +44,7 @@ The SPDX SBOM is attested too. An SBOM describes one platform's image, so it is 
 image=ghcr.io/juanjsebgarcia/nginx-pinhole
 digest=$(docker buildx imagetools inspect $image:1.2.3 \
   --format '{{range .Manifest.Manifests}}{{if eq .Platform.Architecture "amd64"}}{{.Digest}}{{end}}{{end}}')
-gh attestation verify oci://$image@$digest --owner juanjsebgarcia \
+gh attestation verify oci://$image@$digest --repo juanjsebgarcia/nginx-pinhole \
   --predicate-type https://spdx.dev/Document/v2.3
 ```
 
