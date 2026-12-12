@@ -376,12 +376,12 @@ export const es: Messages = {
     'invites.error.notLive': 'Esa invitación ya no está vigente, así que no hay nada que revocar.',
     'invites.created.title': 'Invitación creada',
     'invites.created.body':
-        'Para «{label}» en el servicio «{site}». El enlace se puede abrir por primera vez hasta: {until}. Una vez abierto, solo funciona desde esa red y durante este tiempo: {duration}.',
+        'Para «{label}» en el servicio «{site}». El enlace se puede usar hasta: {until}. Al abrirlo aparece una página con un botón «Activar», y la red desde la que se pulsa obtiene acceso durante este tiempo: {duration}. Después, el enlace solo funciona desde esa red.',
     'invites.created.once':
         '{b}Este enlace se muestra una sola vez.{/b} {product} no guarda el token, así que no puede volver a mostrarlo.',
     'invites.created.qrLabel': 'Código QR del enlace de invitación',
     'invites.created.qrCaption':
-        'Escanéalo con el dispositivo del invitado para abrir el enlace allí. La primera red que lo abra es la que obtiene el acceso.',
+        'Escanéalo con el dispositivo del invitado y pulsa «Activar» en la página que se abre. La red desde la que se pulsa «Activar» es la que obtiene el acceso.',
     'invites.created.qrRefused':
         'No se muestra ningún código QR: el enlace supera los {max} bytes que {product} puede poner en uno. Copia el enlace en su lugar.',
     'invites.created.noPublicUrl':
@@ -702,4 +702,21 @@ export const es: Messages = {
     'unsaved.continue': 'Continuar',
     'unsaved.relink':
         'El nuevo enlace ya funciona, pero no se pudo guardar en el archivo de estado: tras un reinicio de {product} volvería a funcionar el enlace anterior y este no. El registro indica el motivo.',
+    'invites.created.share':
+        'Mostrar el código QR es la forma más segura de entregar el enlace. Si lo envías, usa un mensaje privado. Las aplicaciones que abren enlaces para mostrar una vista previa no pueden gastarlo, porque solo lo hace pulsar «Activar», pero cualquiera que pueda leer el mensaje puede pulsarlo antes.',
+    'invites.shown.title': 'Enlace ya mostrado',
+    'invites.shown.body':
+        'Este enlace se mostró una vez y no se guarda, así que no se puede volver a mostrar. Recargar la página o volver atrás no crea otra invitación. Si has perdido el enlace, usa «Nuevo enlace» junto a la invitación.',
+    'release.title': 'Invitación a {site}',
+    'release.body':
+        'Pulsa «Activar» en el dispositivo que quieras usar, conectado a la red desde la que lo vas a usar. El enlace funciona una vez: esa red obtiene acceso durante un tiempo y después el enlace ya no funciona en ningún otro lugar.',
+    'release.button': 'Activar',
+    'release.refused.title': 'Este enlace no se puede usar',
+    'release.refused.body': 'Ya se ha usado, ha caducado o se ha retirado. Pide uno nuevo a quien te lo envió.',
+    'status.alerts.plain':
+        'Las alertas a {host} se envían por http simple, sin cifrar, con las direcciones de los visitantes y las etiquetas que contienen. Usa https o la dirección IP privada del receptor.',
+    'status.alerts.plainToken':
+        'El token de acceso de ntfy (ALERT_NTFY_TOKEN) se envía con cada alerta, así que cualquier cosa que vea este tráfico puede leerlo y usarlo.',
+    'status.alerts.plainName':
+        '{host} es un nombre, no una dirección: cualquier dispositivo de tu red que responda a ese nombre recibe las alertas. Cualquier dispositivo puede reclamar un nombre .local.',
 };

@@ -83,11 +83,24 @@ export const languageOf = (req: IncomingMessage, ctx: Choices): I18n => i18n(loc
 export const liveChoice = (ctx: Pick<AdminContext, 'persistence'>): boolean | null | undefined =>
     ctx.persistence.persistent ? (ctx.persistence.preferences.live ?? null) : undefined;
 
-// Where a form sends the browser back to. Only a path of the admin pages is
-// taken, so that a form cannot be made to redirect anywhere else.
-const SAFE_NEXT = /^\/admin(?:\/[A-Za-z0-9._~%-]*)*(?:\?[A-Za-z0-9._~%&=+-]*)?$/;
-export const safeNext = (value: string | null | undefined, fallback: string): string =>
-    value !== null && value !== undefined && SAFE_NEXT.test(value) ? value : fallback;
+// Where a form sends the browser back to. Only a path of the admin pages on
+// this same server is taken, so that a form cannot be made to redirect
+// anywhere else: it starts with /admin, has no empty segment (`//`), and reads
+// the same once a browser has resolved it, so that no `.`, `..` or encoded
+// dot or slash in it can lead out of /admin.
+const SAFE_NEXT = /^\/admin(?:\/[A-Za-z0-9._~%-]+)*\/?(?:\?[A-Za-z0-9._~%&=+-]*)?$/;
+const BASE = 'http://admin.invalid';
+export const safeNext = (value: string | null | undefined, fallback: string): string => {
+    if (value === null || value === undefined || !SAFE_NEXT.test(value)) return fallback;
+    if (/%(?![0-9a-f]{2})|%(?:2e|2f|5c|00)/i.test(value.split('?')[0] ?? '')) return fallback;
+    let resolved: URL;
+    try {
+        resolved = new URL(value, BASE);
+    } catch {
+        return fallback;
+    }
+    return resolved.origin === BASE && `${resolved.pathname}${resolved.search}` === value ? value : fallback;
+};
 
 export type Section = 'overview' | 'sites' | 'keys' | 'invites' | 'setup' | 'activity' | 'status';
 

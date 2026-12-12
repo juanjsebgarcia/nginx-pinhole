@@ -108,6 +108,54 @@ export const visit = (device: Device, where: Visit): Promise<Seen> =>
         ...(where.timeoutMs === undefined ? {} : { timeoutMs: where.timeoutMs }),
     });
 
+// What a browser sends when a person opens a page or presses a form's button.
+export const NAVIGATION_HEADERS = {
+    'Sec-Fetch-Dest': 'document',
+    'Sec-Fetch-Mode': 'navigate',
+    'Sec-Fetch-User': '?1',
+};
+
+export interface Opened {
+    // opening the link: 401 and the page with the Release button while the invite is pending
+    page: Seen;
+    // pressing Release: 303 on to the service once it worked; absent when there was no button
+    pressed?: Seen;
+    // where the redirect led; absent when there was none
+    landed?: Seen;
+    // the last of these, which is what the guest ends up looking at
+    last: Seen;
+}
+
+// An invite link opened as a guest opens it (docs/invites.md): the page with
+// the Release button, a press of that button, and the service the redirect
+// leads to. `headers` go with every one of the three requests.
+export const openInvite = async (
+    device: Device,
+    where: Where & { token: string; path?: string; headers?: Record<string, string> },
+): Promise<Opened> => {
+    const path = `${where.path ?? '/'}?${where.token}`;
+    const browser = { ...NAVIGATION_HEADERS, ...where.headers };
+    const at: Where = {
+        proxy: where.proxy,
+        ...(where.kind === undefined ? {} : { kind: where.kind }),
+        ...(where.from === undefined ? {} : { from: where.from }),
+        ...(where.ipv6 === undefined ? {} : { ipv6: where.ipv6 }),
+    };
+    const page = await visit(device, { ...at, path, headers: browser });
+    if (page.status !== 401) return { page, last: page };
+    const pressed = await visit(device, {
+        ...at,
+        path,
+        method: 'POST',
+        body: '',
+        headers: { ...browser, 'Content-Type': 'application/x-www-form-urlencoded' },
+    });
+    const location = pressed.headers['location'];
+    if (pressed.status !== 303 || typeof location !== 'string') return { page, pressed, last: pressed };
+    const landed = await visit(device, { ...at, path: location, headers: browser });
+    return { page, pressed, landed, last: landed };
+};
+
 // The page and everything on it, as a browser loads it.
 export const browse = (device: Device, where: Where & { path?: string }): Promise<Browsed> =>
     agent<Browsed>(device, { do: 'browse', ...target(device, where), path: where.path ?? '/' });

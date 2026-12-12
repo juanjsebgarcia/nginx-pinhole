@@ -16,7 +16,7 @@
 // back at the end, so that the times written meanwhile, some of them a day
 // ahead, do not reach the scenarios after this one.
 import { createInvite, forgetLiveInvites, kickAll } from '../lib/admin.ts';
-import { visit } from '../lib/devices.ts';
+import { openInvite, visit } from '../lib/devices.ts';
 import {
     backUpState,
     ensureFaketime,
@@ -102,7 +102,7 @@ export default scenario({
             await t.step('forward 2 h: an invite that had 1 h to be opened cannot be', async () => {
                 await clock('+2h');
                 expect(
-                    (await visit('outsider', { proxy, path: `/?${late.token}` })).status !== 200,
+                    (await openInvite('outsider', { proxy, token: late.token })).last.status !== 200,
                     'the late link let someone in',
                 );
             });
@@ -130,7 +130,7 @@ export default scenario({
                 async () => {
                     // the link was refused at +2h above; now it is +30 min again
                     await clock('+30m');
-                    const got = (await visit('outsider', { proxy, path: `/?${late.token}` })).status;
+                    const got = (await openInvite('outsider', { proxy, token: late.token })).last.status;
                     t.note(`the expired link gets ${got}`);
                     expect(got !== 200, 'the expired link let someone in');
                 },
@@ -158,7 +158,7 @@ export default scenario({
             await t.step(
                 'an invite made while the clock was a day ahead: 4 h after the correction, it cannot be opened',
                 async () => {
-                    const got = (await visit('outsider', { proxy, path: `/?${ahead.token}` })).status;
+                    const got = (await openInvite('outsider', { proxy, token: ahead.token })).last.status;
                     t.note(`its 1 h to be opened ended 3 h ago; the link gets ${got}`);
                     expect(got !== 200, 'the link let someone in, 3 h after its time ran out');
                 },

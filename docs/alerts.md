@@ -122,8 +122,8 @@ In Pinhole:
 
 ## Rules for the URLs
 
-- They must start with `https://`. `http://` is accepted only where the traffic stays on your own network: loopback and private addresses, names without dots (such as a Docker service name), and names ending in `.local`, `.lan`, `.home.arpa` or `.internal` (for example `http://homeassistant.local:8123/...`). Pinhole goes by the name and does not look it up, so make sure such a name really points inside your network: over `http://`, alerts and the visitor addresses in them travel unencrypted.
-- A malformed URL stops Pinhole from starting.
+- They must start with `https://`. `http://` is accepted only where the traffic stays on your own network: loopback and private addresses, names without dots (such as a Docker service name), and names ending in `.local`, `.lan`, `.home.arpa` or `.internal` (for example `http://homeassistant.local:8123/...`). Pinhole goes by the name and does not look it up, so make sure such a name really points inside your network: over `http://`, alerts and the visitor addresses in them travel unencrypted, and so does `ALERT_NTFY_TOKEN`. Any device on the network can answer to a `.local` name. The Status page warns about each plain `http://` destination; a private IP address is safer than a name.
+- A malformed URL stops Pinhole from starting. So does a URL that still holds the examples' `replace-me` or `replace-with-...`, and an `ALERT_NTFY_TOKEN` that is still a reminder to replace it.
 - The URLs are secrets. An ntfy topic name is the password of an open topic. Pinhole logs only their host.
 
 ## Events

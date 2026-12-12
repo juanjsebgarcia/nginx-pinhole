@@ -82,7 +82,7 @@ Read-only, apart from the **Send test alert** and **Reset traffic data** buttons
 | Security checklist | Each line is OK, Check (with what to do) or Note. |
 | Policy | Where it comes from and, with a config file, a plain-words summary per service. |
 | State file | Path or "in memory", schema version, last write, size, row counts, oldest traffic data, and the remembered theme, language and Live switch. |
-| Alerts | Per destination: on or off, host, how the latest delivery and test went. |
+| Alerts | Per destination: on or off, host, how the latest delivery and test went. A destination reached over plain `http://` carries a warning: what it sends travels unencrypted, the ntfy access token too when there is one, and a destination given by a name rather than an address receives whatever device on your network answers to that name (any device can claim a `.local` name). |
 | Traffic accounting | On or off, listening address, upload counting, packets accepted and ignored. |
 | Admin pages | Listening address and port, default theme and language. |
 
@@ -157,5 +157,8 @@ The charts and activity feed are drawn from memory: 24 hours of 5-minute buckets
 - All pages are server-rendered with every value escaped.
 - A strict Content-Security-Policy (`default-src 'none'`, a per-response nonce, no inline styles or handlers).
 - No external assets. Fonts, charts and icons are system fonts and inline SVG.
-- Everything that changes something is a POST with a per-process token in the form body: kick, theme, language, the Live switch, invites, setup checks, test alerts, traffic reset.
+- Everything that changes something is a POST with a per-process token in the form body, and only there (a token in the address or a header is refused): kick, theme, language, the Live switch, invites, setup checks, test alerts, traffic reset.
+- Every answer that is not a page (a refusal, a 404, an error, a redirect) is plain text with `X-Content-Type-Options: nosniff` and a Content-Security-Policy that allows nothing.
+- After a form, the browser is sent back only to a plain path of the admin pages on the same server.
+- A database row that is damaged is left out and logged, and the pages are drawn from the rest.
 - Theme and language are kept in cookies for the admin paths only (`SameSite=Strict`, `HttpOnly`, `Secure` over HTTPS), so they work without scripts. With `STATE_FILE` they are also kept in the state database, which is then the only place they are read from.

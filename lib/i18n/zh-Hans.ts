@@ -345,10 +345,10 @@ export const zhHans: Messages = {
     'invites.error.notLive': '该邀请已不再有效，无需撤销。',
     'invites.created.title': '邀请已创建',
     'invites.created.body':
-        '用于服务“{site}”上的“{label}”。链接须在 {until} 之前首次打开。首次打开后，只能从当时的网络使用，时长 {duration}。',
+        '用于服务“{site}”上的“{label}”。链接在 {until} 之前可用：打开后会显示一个带“启用”按钮的页面，按下按钮的网络获得访问权限，时长 {duration}。之后链接只能从该网络使用。',
     'invites.created.once': '{b}此链接只显示这一次。{/b}{product} 不保存令牌，因此无法再次显示。',
     'invites.created.qrLabel': '邀请链接的二维码',
-    'invites.created.qrCaption': '用客人的设备扫描，即可在该设备上打开链接。第一个打开链接的网络获得访问权限。',
+    'invites.created.qrCaption': '用客人的设备扫描，并在打开的页面上按“启用”。按下“启用”的网络获得访问权限。',
     'invites.created.qrRefused': '未显示二维码：链接长度超过了 {product} 能放入二维码的 {max} 字节。请改为复制链接。',
     'invites.created.noPublicUrl':
         '此服务没有设置 {c}publicUrl{/c}，因此只显示链接的末尾部分，也没有二维码：请把它接在服务地址之后，例如 {c}https://your.domain{/c} 后面加上上方的文本。',
@@ -633,4 +633,21 @@ export const zhHans: Messages = {
     'unsaved.continue': '继续',
     'unsaved.relink':
         '新链接现在可以使用，但无法保存到状态文件中：重启 {product} 后，旧链接会重新生效，而这个链接会失效。原因见日志。',
+    'invites.created.share':
+        '出示二维码是交付链接最安全的方式。如果改为发送链接，请使用私信。为显示预览而打开链接的应用无法用掉它，因为只有按下“启用”才会用掉；但任何能读到这条消息的人都可以抢先按下。',
+    'invites.shown.title': '链接已显示过',
+    'invites.shown.body':
+        '此链接已显示过一次，且不会保存，因此无法再次显示。刷新页面或后退不会再创建一个邀请。如果链接丢失，请使用邀请旁边的“新链接”。',
+    'release.title': '{site} 的邀请',
+    'release.body':
+        '请在要使用的设备上、连接到将要使用的网络时按“启用”。链接只能用一次：该网络会获得一段时间的访问权限，之后链接在其他任何地方都不再有效。',
+    'release.button': '启用',
+    'release.refused.title': '此链接无法使用',
+    'release.refused.body': '它已被使用、已过期或已被撤回。请向发送者索取新的链接。',
+    'status.alerts.plain':
+        '发往 {host} 的提醒通过未加密的普通 http 发送，其中包含访客地址和标签。请使用 https，或接收方的私有 IP 地址。',
+    'status.alerts.plainToken':
+        'ntfy 访问令牌（ALERT_NTFY_TOKEN）随每条提醒一起发送，任何能看到这些流量的人都能读取并使用它。',
+    'status.alerts.plainName':
+        '{host} 是名称而不是地址：网络中任何响应该名称的设备都会收到提醒。任何设备都可以占用一个 .local 名称。',
 };

@@ -373,12 +373,12 @@ export const nb: Messages = {
     'invites.error.notLive': 'Den invitasjonen er ikke lenger aktiv, så det er ingenting å tilbakekalle.',
     'invites.created.title': 'Invitasjon opprettet',
     'invites.created.body':
-        'Til «{label}» på tjenesten «{site}». Lenken kan åpnes første gang frem til {until}. Når den er åpnet, virker den bare fra det nettverket, i {duration}.',
+        'Til «{label}» på tjenesten «{site}». Lenken kan brukes frem til {until}: når den åpnes, vises en side med knappen Aktiver, og nettverket knappen trykkes fra, får tilgang i {duration}. Deretter virker lenken bare fra det nettverket.',
     'invites.created.once':
         '{b}Denne lenken vises bare én gang.{/b} {product} lagrer ikke tokenet og kan derfor ikke vise den igjen.',
     'invites.created.qrLabel': 'QR-kode for invitasjonslenken',
     'invites.created.qrCaption':
-        'Skann denne med gjestens enhet for å åpne lenken der. Det første nettverket som åpner den, er det som får tilgang.',
+        'Skann dette med gjestens enhet, og trykk på Aktiver på siden som åpnes. Nettverket det trykkes på Aktiver fra, er det som får tilgang.',
     'invites.created.qrRefused':
         'Ingen QR-kode vises: lenken er lengre enn de {max} bytene {product} får plass til i en slik kode. Kopier lenken i stedet.',
     'invites.created.noPublicUrl':
@@ -695,4 +695,21 @@ export const nb: Messages = {
     'unsaved.continue': 'Fortsett',
     'unsaved.relink':
         'Den nye lenken virker nå, men kunne ikke lagres i tilstandsfilen: etter en omstart av {product} ville den gamle lenken virke igjen og ikke denne. Loggen sier hvorfor.',
+    'invites.created.share':
+        'Å vise QR-koden er den tryggeste måten å gi fra seg lenken på. Sender du den i stedet, bruk en privat melding. Apper som åpner lenker for å vise en forhåndsvisning, kan ikke bruke den opp, for det gjør bare et trykk på Aktiver, men alle som kan lese meldingen, kan trykke først.',
+    'invites.shown.title': 'Lenken er allerede vist',
+    'invites.shown.body':
+        'Denne lenken er vist én gang og lagres ikke, så den kan ikke vises igjen. Å laste siden på nytt eller gå tilbake lager ikke en ny invitasjon. Er lenken borte, bruk Ny lenke ved siden av invitasjonen.',
+    'release.title': 'Invitasjon til {site}',
+    'release.body':
+        'Trykk på Aktiver på enheten du vil bruke, på nettverket du skal bruke den fra. Lenken virker én gang: det nettverket får tilgang en stund, og deretter virker lenken ikke noe annet sted.',
+    'release.button': 'Aktiver',
+    'release.refused.title': 'Denne lenken kan ikke brukes',
+    'release.refused.body': 'Den er allerede brukt, har utløpt eller er trukket tilbake. Be avsenderen om en ny.',
+    'status.alerts.plain':
+        'Varsler til {host} sendes over vanlig http, ukryptert, med besøkendes adresser og etiketter i. Bruk https eller mottakerens private IP-adresse.',
+    'status.alerts.plainToken':
+        'Tilgangstokenet for ntfy (ALERT_NTFY_TOKEN) sendes med hvert varsel, så alt som ser denne trafikken, kan lese og bruke det.',
+    'status.alerts.plainName':
+        '{host} er et navn, ikke en adresse: enhver enhet på nettverket ditt som svarer på det navnet, mottar varslene. Enhver enhet kan gjøre krav på et .local-navn.',
 };

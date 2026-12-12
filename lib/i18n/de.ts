@@ -378,12 +378,12 @@ export const de: Messages = {
     'invites.error.notLive': 'Diese Einladung läuft nicht mehr, es gibt also nichts zu widerrufen.',
     'invites.created.title': 'Einladung erstellt',
     'invites.created.body':
-        'Für „{label}“ beim Dienst „{site}“. Der Link kann bis {until} zum ersten Mal geöffnet werden. Danach funktioniert er nur aus diesem Netz, und zwar für {duration}.',
+        'Für „{label}“ beim Dienst „{site}“. Der Link kann bis {until} verwendet werden: Beim Öffnen erscheint eine Seite mit der Schaltfläche „Freigeben“, und das Netz, aus dem sie gedrückt wird, erhält Zugang für {duration}. Danach funktioniert der Link nur noch aus diesem Netz.',
     'invites.created.once':
         '{b}Dieser Link wird nur einmal angezeigt.{/b} {product} speichert das Token nicht und kann ihn daher nicht erneut anzeigen.',
     'invites.created.qrLabel': 'QR-Code des Einladungslinks',
     'invites.created.qrCaption':
-        'Mit dem Gerät des Gasts scannen, um den Link dort zu öffnen. Das erste Netz, das ihn öffnet, erhält den Zugang.',
+        'Scannen Sie dies mit dem Gerät des Gastes und drücken Sie auf der geöffneten Seite „Freigeben“. Das Netz, aus dem „Freigeben“ gedrückt wird, erhält den Zugang.',
     'invites.created.qrRefused':
         'Es wird kein QR-Code angezeigt: Der Link ist länger als die {max} Bytes, die {product} in einem unterbringen kann. Stattdessen den Link kopieren.',
     'invites.created.noPublicUrl':
@@ -710,4 +710,22 @@ export const de: Messages = {
     'unsaved.continue': 'Weiter',
     'unsaved.relink':
         'Der neue Link funktioniert jetzt, konnte aber nicht in der Zustandsdatei gespeichert werden: Nach einem Neustart von {product} würde der alte Link wieder funktionieren und dieser nicht. Im Log steht der Grund.',
+    'invites.created.share':
+        'Am sichersten übergeben Sie den Link, indem Sie den QR-Code zeigen. Wenn Sie ihn stattdessen senden, dann per privater Nachricht. Apps, die Links für eine Vorschau öffnen, können ihn nicht verbrauchen, denn das tut nur ein Druck auf „Freigeben“; wer die Nachricht lesen kann, kann aber zuerst drücken.',
+    'invites.shown.title': 'Link bereits angezeigt',
+    'invites.shown.body':
+        'Dieser Link wurde einmal angezeigt und wird nicht gespeichert, daher kann er nicht erneut angezeigt werden. Neu laden oder Zurück erzeugt keine weitere Einladung. Ist der Link verloren, verwenden Sie „Neuer Link“ neben der Einladung.',
+    'release.title': 'Einladung zu {site}',
+    'release.body':
+        'Drücken Sie „Freigeben“ auf dem Gerät, das Sie verwenden möchten, in dem Netz, aus dem Sie es verwenden werden. Der Link funktioniert einmal: Dieses Netz erhält für eine Weile Zugang, danach funktioniert der Link nirgendwo sonst.',
+    'release.button': 'Freigeben',
+    'release.refused.title': 'Dieser Link kann nicht verwendet werden',
+    'release.refused.body':
+        'Er wurde bereits verwendet, ist abgelaufen oder wurde zurückgezogen. Bitten Sie den Absender um einen neuen.',
+    'status.alerts.plain':
+        'Alarme an {host} werden über einfaches http gesendet, unverschlüsselt, mit den Besucheradressen und Bezeichnungen darin. Verwenden Sie https oder die private IP-Adresse des Empfängers.',
+    'status.alerts.plainToken':
+        'Das ntfy-Zugriffstoken (ALERT_NTFY_TOKEN) wird mit jedem Alarm gesendet; wer diesen Datenverkehr sieht, kann es lesen und verwenden.',
+    'status.alerts.plainName':
+        '{host} ist ein Name, keine Adresse: Jedes Gerät in Ihrem Netz, das auf diesen Namen antwortet, erhält die Alarme. Einen .local-Namen kann jedes Gerät beanspruchen.',
 };

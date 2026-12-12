@@ -40,6 +40,7 @@ import {
 import type { Choice, Idle, Invite, TimeField } from '../lib/invites.ts';
 import { MAX_LABEL_LENGTH } from '../lib/policy.ts';
 import { MAX_QR_BYTES, encodeQr, qrSvg } from '../lib/qr.ts';
+import { randomToken } from '../lib/tokens.ts';
 import { sendUnsaved } from './admin_unsaved.ts';
 
 // The admin side of invites: the invite sections of the site and Invites
@@ -204,7 +205,7 @@ const inviteForm = (
 ): Safe => {
     const { t } = i;
     return h`<form method="post" action="${CREATE_ROUTE}" class="invite-form">
-${hiddenFields(ctx, { site: name })}
+${hiddenFields(ctx, { site: name, once: randomToken() })}
 ${error === undefined ? '' : h`<p class="error form-error" role="alert">${error}</p>`}
 <label>${t('col.label')} <input type="text" name="label" required maxlength="64" placeholder="${t('invites.placeholder')}" value="${values.label}"></label>
 ${timeField(i, 'redeem', REDEEM_WINDOWS, values.redeem, values.redeemAmount, values.redeemUnit)}
@@ -235,7 +236,7 @@ const relinkConfirm = (ctx: AdminContext, i: I18n, invite: Invite, cancel: strin
     const { t } = i;
     return h`<div class="callout warn"><p>${t('invites.newLink.warning')}</p></div>
 <p class="relink-facts">${t('invites.newLink.facts', { label: invite.label, site: invite.site, until: i.dateTime(invite.redeemBy), duration: accessWords(i, invite.accessMs), idle: idleWords(i, invite.idle) })}</p>
-<form method="post" action="${RELINK_ROUTE}" class="relink-form">${hiddenFields(ctx, { invite: invite.id })}<div class="form-actions"><button type="submit" class="primary relink-confirm">${t('invites.newLink.confirm')}</button> <a class="button" href="${cancel}" data-dialog-close>${t('status.reset.cancel')}</a></div></form>`;
+<form method="post" action="${RELINK_ROUTE}" class="relink-form">${hiddenFields(ctx, { invite: invite.id, once: randomToken() })}<div class="form-actions"><button type="submit" class="primary relink-confirm">${t('invites.newLink.confirm')}</button> <a class="button" href="${cancel}" data-dialog-close>${t('status.reset.cancel')}</a></div></form>`;
 };
 
 // "New link", for an invite that nobody has opened yet: a link to the page
@@ -467,11 +468,10 @@ export const adminInviteCreate =
         const { logger, alerts, whitelistStore } = res.locals;
         logger.addMeta('ADMIN', 'INVITE_CREATE');
         const call = callOf(ctx, req, res);
-        const { i } = call;
-        const { t } = i;
         const form = await guard(call);
         const { invites } = ctx;
         if (!form || !invites) return;
+        if (sentAgain(call, form)) return;
 
         const site = form.get('site') ?? '';
         const known = inviteSites(ctx).find((s) => s.name === site);
@@ -543,7 +543,67 @@ export const adminInviteCreate =
         logger.info('Invite created.');
         alerts.inviteCreated({ site, label: invite.label, redeemBy: invite.redeemBy });
 
-        linkPage(call, invite, token, t('invites.created.title'), accessText(i));
+        const shown = ctx.linkShelf.put(
+            { inviteId: invite.id, token, kind: 'created', saved: true, customAccess: access.custom },
+            form.get('once') ?? '',
+        );
+        seeLink(res, shown);
+    };
+
+export const LINK_ROUTE = '/admin/invites/link';
+
+// Sends the browser on to the page that shows a link (lib/link_shelf.ts).
+const seeLink = (res: AppResponse, id: string): void => {
+    res.statusCode = 303;
+    res.setHeader('Location', `${LINK_ROUTE}?show=${encodeURIComponent(id)}`);
+    res.end();
+};
+
+// A form that already made an invite or a link, sent again: to the page of
+// what it made, which says "already shown" once that page has been seen.
+// Answered (and true) when that is so.
+const sentAgain = (call: Call, form: URLSearchParams): boolean => {
+    if (form.get('check') === '1') return false;
+    const earlier = call.ctx.linkShelf.madeBy(form.get('once') ?? '');
+    if (earlier === undefined) return false;
+    call.res.locals.logger.notice('Invite form sent again: nothing new made.');
+    seeLink(call.res, earlier);
+    return true;
+};
+
+// The page that shows an invite's link, once: where creating an invite and
+// "New link" lead. The token is on this page and nowhere else, and only the
+// first time it is asked for; after that, and after a restart, it says the
+// link was shown already.
+export const inviteLinkPage =
+    (ctx: AdminContext): AppHandler =>
+    (req, res) => {
+        const { logger, url } = res.locals;
+        logger.addMeta('ADMIN', 'INVITE_LINK');
+        const call = callOf(ctx, req, res);
+        const { i } = call;
+        const shelved = ctx.linkShelf.take(url.searchParams.get('show') ?? '');
+        const invite = shelved && ctx.invites?.get(shelved.inviteId);
+        if (!shelved || !invite) {
+            logger.info('Invite link page asked for again: it is shown only once.');
+            page(
+                call,
+                410,
+                i.t('invites.shown.title'),
+                h`<p>${i.t('invites.shown.body')}</p><p><a href="${invitesHref(invite?.site)}">${i.t('invites.back')}</a></p>`,
+            );
+            return;
+        }
+        logger.addScrubString(shelved.token);
+        const duration = shelved.customAccess ? durationText(i, invite.accessMs) : accessWords(i, invite.accessMs);
+        linkPage(
+            call,
+            invite,
+            shelved.token,
+            i.t(shelved.kind === 'created' ? 'invites.created.title' : 'invites.relinked.title'),
+            duration,
+            shelved.saved,
+        );
     };
 
 // The page that shows an invite's link, once: after the invite is made, and
@@ -573,6 +633,7 @@ const linkPage = (call: Call, invite: Invite, token: string, title: string, dura
 <p class="warn">${i.h('invites.created.once')}</p>
 <p class="linkbox"><code id="invite-link">${link}</code> <button type="button" id="copy-link" class="js-only primary" data-copy="invite-link">${t('common.copy')}</button></p>
 ${qrBlock}
+<p class="note share-hint">${t('invites.created.share')}</p>
 ${publicUrl === undefined ? h`<p class="note">${i.h('invites.created.noPublicUrl')}</p>` : ''}
 <p><a href="${invitesHref(site)}">${t('invites.back')}</a></p>`,
     );
@@ -608,6 +669,7 @@ export const adminInviteRelink =
         const form = asking ? res.locals.url.searchParams : await guard(call);
         const { invites } = ctx;
         if (!form || !invites) return;
+        if (!asking && sentAgain(call, form)) return;
 
         const invite = invites.get(form.get('invite') ?? '');
         if (!invite) {
@@ -640,7 +702,11 @@ export const adminInviteRelink =
         // old link would work again and this one would not
         const saved = ctx.persistence.saveNow();
         if (!saved) logger.error('The new link could not be saved: a restart would bring the old one back.');
-        linkPage(call, invite, token, i.t('invites.relinked.title'), accessWords(i, invite.accessMs), saved);
+        const shown = ctx.linkShelf.put(
+            { inviteId: invite.id, token, kind: 'relinked', saved, customAccess: false },
+            form.get('once') ?? '',
+        );
+        seeLink(res, shown);
     };
 
 // The form that makes an invite, on a page of its own: where "Create invite"

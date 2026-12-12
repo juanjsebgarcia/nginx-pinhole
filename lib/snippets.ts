@@ -84,6 +84,14 @@ const checked = (site: string): string => {
 // Check setup can say when the two differ (lib/probes.ts); nothing else reads it.
 export const PEER_ADDRESS_HEADER = 'x-pinhole-remote-addr';
 
+// Where the snippet's error_page fetches the page of an invite link
+// (middleware/release_page.ts). nginx's auth_request drops the body of a 401
+// from /verify, and keeps the method only in $request_method, so the snippet
+// passes that on (X-Original-Method) and, on a 401, asks for the page here.
+// `auth_request off` keeps that request from being judged in its turn, and
+// `internal` keeps visitors from asking for it themselves.
+export const RELEASE_PATH = '/release';
+
 // The lines for one nginx `server` block (in Nginx Proxy Manager: the proxy
 // host's "Advanced" tab). `explicit` says that the address is the operator's
 // own (PROXY_UPSTREAM) rather than the compose example's, so there is nothing
@@ -96,12 +104,15 @@ export const nginxAuthSnippet = (
     verifyPath = `/verify?${checked(site)}`,
 ): string => {
     const host = new URL(upstream).host;
+    const releasePath = verifyPath.replace(/^\/verify/, RELEASE_PATH);
     return `auth_request /__auth;
 location = /__auth {
   internal;
   proxy_pass_request_body off;
   proxy_set_header Content-Length "";
   proxy_set_header X-Original-URI $request_uri;
+  # the visitor's own method: only a POST from an invite's Release button uses the invite
+  proxy_set_header X-Original-Method $request_method;
   # the address of the connection itself, whatever real_ip settings say
   proxy_set_header X-Forwarded-For $realip_remote_addr;
   # only read by Check setup, to warn when real_ip changes the address
@@ -113,6 +124,18 @@ location = /__auth {
 
   # "${checked(site)}" selects the service${explicit ? '' : `; replace ${host} with Nginx Pinhole's address`}
   proxy_pass ${upstream}${verifyPath};
+}
+
+# an invite link shows Nginx Pinhole's page with the Release button
+error_page 401 = /__pinhole_release;
+location = /__pinhole_release {
+  internal;
+  auth_request off;
+  proxy_pass_request_body off;
+  proxy_set_header Content-Length "";
+  proxy_set_header X-Original-URI $request_uri;
+  proxy_set_header X-Forwarded-For $realip_remote_addr;
+  proxy_pass ${upstream}${releasePath};
 }`;
 };
 

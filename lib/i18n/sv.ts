@@ -372,12 +372,12 @@ export const sv: Messages = {
     'invites.error.notLive': 'Den inbjudan gäller inte längre, så det finns inget att återkalla.',
     'invites.created.title': 'Inbjudan skapad',
     'invites.created.body':
-        'För ”{label}” på tjänsten ”{site}”. Länken kan öppnas första gången fram till {until}. När den har öppnats fungerar den bara från det nätverket, i {duration}.',
+        'För ”{label}” på tjänsten ”{site}”. Länken kan användas fram till {until}: när den öppnas visas en sida med knappen Aktivera, och det nätverk som knappen trycks från får åtkomst i {duration}. Därefter fungerar länken bara från det nätverket.',
     'invites.created.once':
         '{b}Länken visas bara en gång.{/b} {product} sparar inte token och kan därför inte visa den igen.',
     'invites.created.qrLabel': 'QR-kod för inbjudningslänken',
     'invites.created.qrCaption':
-        'Skanna koden med gästens enhet för att öppna länken där. Det första nätverket som öppnar den är det som får åtkomst.',
+        'Skanna detta med gästens enhet och tryck på Aktivera på sidan som öppnas. Det nätverk som Aktivera trycks från är det som får åtkomst.',
     'invites.created.qrRefused':
         'Ingen QR-kod visas: länken är längre än de {max} byte som {product} kan lägga i en sådan. Kopiera länken i stället.',
     'invites.created.noPublicUrl':
@@ -695,4 +695,22 @@ export const sv: Messages = {
     'unsaved.continue': 'Fortsätt',
     'unsaved.relink':
         'Den nya länken fungerar nu, men kunde inte sparas i tillståndsfilen: efter en omstart av {product} skulle den gamla länken fungera igen och inte den här. Loggen anger varför.',
+    'invites.created.share':
+        'Att visa QR-koden är det säkraste sättet att lämna över länken. Om du skickar den i stället, använd ett privat meddelande. Appar som öppnar länkar för att visa en förhandsvisning kan inte förbruka den, eftersom bara ett tryck på Aktivera gör det, men den som kan läsa meddelandet kan trycka först.',
+    'invites.shown.title': 'Länken har redan visats',
+    'invites.shown.body':
+        'Den här länken har visats en gång och sparas inte, så den kan inte visas igen. Att ladda om sidan eller gå tillbaka skapar ingen ny inbjudan. Om länken har kommit bort, använd Ny länk bredvid inbjudan.',
+    'release.title': 'Inbjudan till {site}',
+    'release.body':
+        'Tryck på Aktivera på den enhet du vill använda, på det nätverk du ska använda den från. Länken fungerar en gång: det nätverket får åtkomst en tid, och sedan fungerar länken inte någon annanstans.',
+    'release.button': 'Aktivera',
+    'release.refused.title': 'Den här länken kan inte användas',
+    'release.refused.body':
+        'Den har redan använts, har gått ut eller har dragits tillbaka. Be den som skickade den om en ny.',
+    'status.alerts.plain':
+        'Larm till {host} skickas över vanlig http, okrypterat, med besökaradresser och etiketter i. Använd https eller mottagarens privata IP-adress.',
+    'status.alerts.plainToken':
+        'Åtkomsttoken för ntfy (ALERT_NTFY_TOKEN) skickas med varje larm, så det som ser den här trafiken kan läsa och använda den.',
+    'status.alerts.plainName':
+        '{host} är ett namn, inte en adress: varje enhet i ditt nätverk som svarar på det namnet tar emot larmen. Vilken enhet som helst kan göra anspråk på ett .local-namn.',
 };

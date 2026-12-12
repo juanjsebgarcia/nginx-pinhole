@@ -9,6 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { TestContext } from 'node:test';
 import type { Alerter } from '../lib/alerts.ts';
 import { createApp } from '../lib/app.ts';
+import { LINK_ROUTE } from '../middleware/admin_invites.ts';
 import type { App } from '../lib/app.ts';
 import type { Locale } from '../lib/i18n.ts';
 import { KeyHasher } from '../lib/keys.ts';
@@ -27,7 +28,7 @@ export const BAD_KEY = 'BadKey';
 export const IPV4_ONE = '1.2.3.4';
 export const IPV4_TWO = '5.6.7.8';
 export const IPV4_US = '8.8.8.8';
-export const TOTP_SECRET = 'JBSWY3DPEHPK3PXP';
+export const TOTP_SECRET = 'MFRGGZDFMZTWQ2LK';
 
 // most tests describe the policy with plain x-nipw-* headers, as a proxy would
 export const LEGACY_HEADERS = headerPolicyProvider('x-nipw-', parseInterval);
@@ -126,13 +127,22 @@ class Call implements PromiseLike<Reply> {
     async run(): Promise<Reply> {
         const number = ++this.client.state.counter;
         const label = `request #${number} ${this.method} ${this.path}`;
-        const res = await send({
+        let res = await send({
             port: this.client.port,
             method: this.method,
             path: this.path,
             headers: this.headers,
             ...(this.body === undefined ? {} : { body: this.body }),
         });
+        // Making an invite or a new link redirects to the page that shows the
+        // link once (POST, redirect, GET); a browser follows, and so does this.
+        const location = res.headers.location ?? '';
+        if (this.method === 'POST' && res.status === 303 && location.startsWith(`${LINK_ROUTE}?`)) {
+            const headers = Object.fromEntries(
+                Object.entries(this.headers).filter(([name]) => name !== 'content-type'),
+            );
+            res = await send({ port: this.client.port, path: location, headers });
+        }
         for (const { status, body } of this.expectations) {
             assert.equal(res.status, status, `${label}: expected status ${status}, got ${res.status}`);
             if (body !== undefined) {

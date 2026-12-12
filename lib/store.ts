@@ -2,7 +2,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync, SQLInputValue, SQLOutputValue, StatementSync } from 'node:sqlite';
-import type { ActivityEvent, ActivityKind, ActivityLog, Severity } from './activity.ts';
+import { isActivityKind, isSeverity, severityOf } from './activity.ts';
+import type { ActivityEvent, ActivityKind, ActivityLog } from './activity.ts';
 import type { Whitelist, WhitelistEntry, WhitelistStore } from './context.ts';
 import {
     TABLES,
@@ -18,7 +19,9 @@ import type { Migration } from './db.ts';
 import { entryExpired } from './expiry.ts';
 import { BUCKET_MS, BUCKET_COUNT } from './history.ts';
 import type { History } from './history.ts';
+import { checkLabel } from './invites.ts';
 import type { Invite, InviteStore } from './invites.ts';
+import { normaliseIP } from './ip.ts';
 import { SALT_BYTES, keyHint } from './keys.ts';
 import type { KeyHasher } from './keys.ts';
 import { DEFAULT_FIXED_TIMEOUT, DEFAULT_SITE, DEFAULT_SLIDING_TIMEOUT } from './policy.ts';
@@ -178,6 +181,59 @@ const inviteOfRow = (row: Row): Invite => {
     if (revokedAt !== undefined) invite.revokedAt = revokedAt;
     return invite;
 };
+
+// ---- rows that are damaged ----
+//
+// What is read back is checked before anything uses it: a row that a crash,
+// a full disk or a hand edit left half written must not stop the app or the
+// admin pages (a time that is not a number cannot be drawn as a date). Such a
+// row is left out and counted; it stays in the database untouched, so that
+// nothing is thrown away that someone may want to look at.
+
+const isTime = (value: number | undefined): boolean => value !== undefined && Number.isFinite(value) && value >= 0;
+const isIP = (value: string): boolean => normaliseIP(value) !== null;
+const INVITE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const TOKEN_HASH = /^[0-9a-f]{64}$/;
+const SITE_NAME = /^[A-Za-z0-9]*$/;
+
+export const entryIsSound = (ip: string, entry: WhitelistEntry): boolean =>
+    isIP(ip) &&
+    isTime(entry.createdAt) &&
+    isTime(entry.lastModifiedAt) &&
+    entry.keyHash !== '' &&
+    entry.countryCode.length <= 8 &&
+    (entry.fixedTimeout === undefined || isTime(entry.fixedTimeout)) &&
+    (entry.slidingTimeout === undefined || isTime(entry.slidingTimeout)) &&
+    (entry.devices === undefined || Number.isInteger(entry.devices)) &&
+    (entry.traffic === undefined ||
+        [entry.traffic.requests, entry.traffic.bytes, entry.traffic.firstSeen, entry.traffic.lastSeen].every(isTime)) &&
+    (entry.traffic?.up === undefined || isTime(entry.traffic.up));
+
+export const inviteIsSound = (invite: Invite): boolean => {
+    const label = checkLabel(invite.label);
+    return (
+        INVITE_ID.test(invite.id) &&
+        TOKEN_HASH.test(invite.tokenHash) &&
+        invite.site !== '' &&
+        SITE_NAME.test(invite.site) &&
+        'label' in label &&
+        label.label === invite.label &&
+        isTime(invite.createdAt) &&
+        isTime(invite.redeemBy) &&
+        isTime(invite.accessMs) &&
+        invite.accessMs > 0 &&
+        (typeof invite.idle === 'string' || (isTime(invite.idle) && invite.idle > 0)) &&
+        [invite.redeemedAt, invite.accessEndsAt, invite.revokedAt].every((at) => at === undefined || isTime(at)) &&
+        (invite.boundIp === undefined || isIP(invite.boundIp))
+    );
+};
+
+const eventIsSound = (event: Omit<ActivityEvent, 'seq'>): boolean =>
+    isActivityKind(event.kind) &&
+    isTime(event.at) &&
+    isTime(event.count) &&
+    (event.ip === undefined || isIP(event.ip)) &&
+    (event.site === undefined || SITE_NAME.test(event.site));
 
 interface Pending {
     bucket: number;
@@ -435,8 +491,13 @@ export class Store {
         // modes) or when their site is gone, they cannot be honoured.
         const invitesById = new Map<string, Invite>();
         let droppedInvites = 0;
+        const damaged = { invites: 0, entries: 0, events: 0, traffic: 0 };
         for (const row of this.#all('SELECT * FROM invites')) {
             const invite = inviteOfRow(row);
+            if (!inviteIsSound(invite)) {
+                damaged.invites++;
+                continue;
+            }
             this.#invites.set(invite.id, JSON.stringify(invite));
             const policy = lookup?.(invite.site) ?? null;
             if (this.#options.invites && policy && policy.accessKeys.length > 0) {
@@ -463,6 +524,10 @@ export class Store {
             const saved = text(row['site']);
             const ip = text(row['ip']);
             const entry = entryOfRow(row);
+            if (!SITE_NAME.test(saved) || !entryIsSound(ip, entry)) {
+                damaged.entries++;
+                continue;
+            }
             this.#entries.set(`${saved}\0${ip}`, { structural: structuralOf(entry), lazy: lazyOf(entry) });
             // the numbers of a feature that is switched off now are not shown
             if (!countTraffic) delete entry.traffic;
@@ -534,10 +599,16 @@ export class Store {
             if (whitelist.size > 0) store.set(site, whitelist);
         }
 
-        this.#loadActivity();
-        this.#loadTraffic(nowMs);
+        damaged.events = this.#loadActivity();
+        damaged.traffic = this.#loadTraffic(nowMs);
 
         if (file === undefined) return;
+        const broken = Object.entries(damaged).filter(([, count]) => count > 0);
+        if (broken.length > 0) {
+            logger.warn(
+                `Ignored damaged rows in ${file} (${broken.map(([what, count]) => `${what}: ${count}`).join(', ')}): they are left in the database untouched, and everything else was loaded.`,
+            );
+        }
         logger.notice(`Restored ${restored} whitelist ${restored === 1 ? 'entry' : 'entries'} from ${file}.`);
         if (expiredEntries > 0) {
             logger.warn(
@@ -571,20 +642,22 @@ export class Store {
     }
 
     // The latest events, as many as the feed shows, and from the logins among
-    // them when each key was last used.
-    #loadActivity(): void {
+    // them when each key was last used. Returns how many rows were damaged.
+    #loadActivity(): number {
         const { activity, lookup } = this.#options;
-        if (!activity) return;
-        const rows = this.#all('SELECT * FROM activity ORDER BY id DESC LIMIT ?', 500).reverse();
-        const events = rows.map((row): Omit<ActivityEvent, 'seq'> => {
+        if (!activity) return 0;
+        const read = this.#all('SELECT * FROM activity ORDER BY id DESC LIMIT ?', 500).reverse();
+        const all = read.map((row): Omit<ActivityEvent, 'seq'> => {
             const site = row['site'];
             const ip = row['ip'];
             const label = row['label'];
             const country = row['country'];
+            const kind = text(row['kind']);
+            const severity = text(row['severity']);
             return {
                 at: num(row['at']),
-                kind: text(row['kind']) as ActivityKind,
-                severity: text(row['severity']) as Severity,
+                kind: kind as ActivityKind,
+                severity: isSeverity(severity) ? severity : isActivityKind(kind) ? severityOf(kind) : 'info',
                 ...(typeof site === 'string' ? { site } : {}),
                 ...(typeof ip === 'string' ? { ip } : {}),
                 ...(typeof label === 'string' ? { label } : {}),
@@ -592,6 +665,9 @@ export class Store {
                 count: num(row['count']),
             };
         });
+        const sound = all.map(eventIsSound);
+        const rows = read.filter((_row, index) => sound[index]);
+        const events = all.filter((_event, index) => sound[index]);
         // the feed keeps the newest; the rows belong to those
         const restored = activity.restore(events);
         const kept = rows.slice(-restored.length);
@@ -604,12 +680,20 @@ export class Store {
             const position = numbered ? Number(numbered[1]) : keys.findIndex((key) => key.label === event.label);
             if (position >= 0 && position < keys.length) activity.noteKeyUse(event.site, position, event.at);
         });
+        return read.length - rows.length;
     }
 
     // The charts of the last 24 hours and the totals, per site and per key.
-    #loadTraffic(nowMs: number): void {
+    // Returns how many rows were damaged.
+    #loadTraffic(nowMs: number): number {
         const { history, traffic } = this.#options;
-        if (!history && !traffic) return;
+        if (!history && !traffic) return 0;
+        let damaged = 0;
+        const sound = (site: string, numbers: readonly number[]): boolean => {
+            const ok = SITE_NAME.test(site) && numbers.every(isTime);
+            if (!ok) damaged++;
+            return ok;
+        };
         interface Series {
             site: string;
             label: string | undefined;
@@ -633,6 +717,7 @@ export class Store {
             const site = text(row['site']);
             const label = text(row['key_label']);
             const totals = { requests: num(row['requests']), bytes: num(row['down']), up: num(row['up']) };
+            if (!sound(site, [totals.requests, totals.bytes, totals.up])) continue;
             for (const target of label === ''
                 ? [seriesOf(site, undefined)]
                 : [seriesOf(site, undefined), seriesOf(site, label)]) {
@@ -650,7 +735,7 @@ export class Store {
                 });
             }
         }
-        if (!history) return;
+        if (!history) return damaged;
         for (const row of this.#all(
             `SELECT bucket, site, key_label, SUM(requests) AS requests, SUM(bytes_down) AS down, SUM(bytes_up) AS up
                FROM traffic_5min WHERE bucket > ? GROUP BY bucket, site, key_label ORDER BY bucket`,
@@ -664,6 +749,7 @@ export class Store {
                 bytes: num(row['down']),
                 up: num(row['up']),
             };
+            if (!sound(site, [point.at, point.requests, point.bytes, point.up])) continue;
             seriesOf(site, undefined).points.push(point);
             if (label !== '') seriesOf(site, label).points.push(point);
         }
@@ -672,6 +758,7 @@ export class Store {
         for (const each of [...series.values()].sort((a, b) => lastOf(a) - lastOf(b))) {
             history.restore(each.site, each.label, each.points, each.totals);
         }
+        return damaged;
     }
 
     // ---- counting ----

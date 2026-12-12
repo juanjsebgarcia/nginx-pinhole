@@ -6,10 +6,11 @@ import { readAlertSettings } from './alerts.ts';
 import type { AlertSettings } from './alerts.ts';
 import { readTrafficSettings } from './traffic.ts';
 import type { TrafficSettings } from './traffic.ts';
+import { hasPlaceholder, isPlaceholder } from './placeholders.ts';
 import { parseProxyUpstream } from './snippets.ts';
 import type { Clock } from './time.ts';
 import { expiryWarnings, filePolicyProvider, headerPolicyProvider, parseConfig } from './policy.ts';
-import type { IntervalParser, PolicyProvider, RangeParser } from './policy.ts';
+import type { IntervalParser, Policy, PolicyProvider, RangeParser } from './policy.ts';
 
 const HEADER_SECRET = /^[a-z0-9]{16,64}$/;
 export const MIN_ADMIN_PASSWORD = 12;
@@ -88,6 +89,7 @@ export const readSettings = (
             });
         }
         const config = parseConfig(text, parseInterval, parseRange);
+        refuseExampleSecrets(config.sites);
         policySource = `config file ${configFile} (services: ${[...config.sites.keys()].join(', ')})`;
         policyOrigin = { kind: 'file', path: configFile };
         policyProvider = filePolicyProvider(config.sites);
@@ -96,6 +98,7 @@ export const readSettings = (
         if (!HEADER_SECRET.test(headerSecret)) {
             throw new Error('HEADER_SECRET must be 16 to 64 lowercase letters and digits.');
         }
+        if (isPlaceholder(headerSecret)) throw new Error(`HEADER_SECRET ${EXAMPLE}`);
         policySource = 'request headers named x-nipw-<HEADER_SECRET>-*';
         policyOrigin = { kind: 'secret-headers' };
         policyProvider = headerPolicyProvider(`x-nipw-${headerSecret}-`, parseInterval);
@@ -117,7 +120,7 @@ export const readSettings = (
         policyProvider,
         admin: readAdminSettings(env, port, host),
         stateFile: (env['STATE_FILE'] ?? '').trim() || null,
-        alerts: readAlertSettings(env),
+        alerts: readAlertSettings(refuseExampleAlerts(env)),
         traffic: readTrafficSettings(env, parseRange, host),
         proxyUpstream: (env['PROXY_UPSTREAM'] ?? '').trim() ? parseProxyUpstream(env['PROXY_UPSTREAM'] ?? '') : null,
     };
@@ -146,6 +149,7 @@ const readAdminSettings = (env: Env, port: number, host: string): AdminSettings 
             `ADMIN_PASSWORD must be at least ${MIN_ADMIN_PASSWORD} characters. Set both ADMIN_PORT and ADMIN_PASSWORD to enable the admin pages, or neither.`,
         );
     }
+    if (isPlaceholder(password)) throw new Error(`ADMIN_PASSWORD ${EXAMPLE}`);
     const theme = (env['ADMIN_THEME'] ?? '').trim().toLowerCase() || 'auto';
     if (!isTheme(theme)) {
         throw new Error(`ADMIN_THEME must be one of ${THEMES.map((t) => t.value).join(', ')}.`);
@@ -157,4 +161,36 @@ const readAdminSettings = (env: Env, port: number, host: string): AdminSettings 
         throw new Error(`ADMIN_LANGUAGE must be one of ${LOCALES.map((locale) => locale.tag).join(', ')}.`);
     }
     return { port: parsedPort, host: env['ADMIN_HOST'] ?? host, password, theme, language };
+};
+
+// The end of the message for a secret that is an example value or a reminder
+// to replace one (lib/placeholders.ts).
+const EXAMPLE =
+    'is an example value from the documentation or the example files, which anyone can read. Make your own, for example with: openssl rand -hex 32';
+
+const refuseExampleSecrets = (sites: ReadonlyMap<string, Policy>): void => {
+    for (const [site, policy] of sites) {
+        policy.accessKeys.forEach((accessKey, index) => {
+            if (!isPlaceholder(accessKey.key)) return;
+            const which = accessKey.label === undefined ? `key #${index + 1}` : `the key labelled "${accessKey.label}"`;
+            throw new Error(`service "${site}": ${which} ${EXAMPLE}`);
+        });
+        if (policy.totpSecrets.some(isPlaceholder)) {
+            throw new Error(
+                `service "${site}": a "totp" secret is the example from the documentation. Make your own: 16 or more random base32 characters (A to Z and 2 to 7), for example with: openssl rand 20 | base32`,
+            );
+        }
+    }
+};
+
+// An ntfy topic or webhook address still holding the example's "replace-me",
+// and an ntfy token that is still a reminder, are refused like the rest.
+const refuseExampleAlerts = (env: Env): Env => {
+    for (const name of ['ALERT_WEBHOOK_URL', 'ALERT_NTFY_URL']) {
+        if (hasPlaceholder(env[name] ?? '')) {
+            throw new Error(`${name} still holds the example's placeholder: put in your own address.`);
+        }
+    }
+    if (isPlaceholder(env['ALERT_NTFY_TOKEN'] ?? '')) throw new Error(`ALERT_NTFY_TOKEN ${EXAMPLE}`);
+    return env;
 };

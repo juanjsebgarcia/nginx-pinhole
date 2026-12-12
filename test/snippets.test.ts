@@ -22,7 +22,7 @@ import { ADMIN_AUTH, ADMIN_PASSWORD, IPV4_ONE, adminToken, startApp, visit } fro
 const MUM_KEY = 'mum-key-0000000000000001';
 const PLAIN_KEY = 'plain-key-0000000000000003';
 const FILMS_KEY = 'films-key-000000000000004';
-const TOTP = 'JBSWY3DPEHPK3PXP';
+const TOTP = 'GEZDGNBVGY3TQOJQ';
 const HEADER_SECRET = 'k3j9x7q2m5v8b1n4';
 const SECRETS = [MUM_KEY, PLAIN_KEY, FILMS_KEY, TOTP, ADMIN_PASSWORD, HEADER_SECRET];
 
@@ -124,7 +124,13 @@ test('snippets per mode: the address, the traffic lines and the default whitelis
         plain.npmAdvanced,
         /# "films" selects the service; replace nginx-pinhole:8080 with Nginx Pinhole's address\n/,
     );
-    assert.match(plain.npmAdvanced, /\n {2}proxy_pass http:\/\/nginx-pinhole:8080\/verify\?films;\n\}$/);
+    assert.match(plain.npmAdvanced, /\n {2}proxy_pass http:\/\/nginx-pinhole:8080\/verify\?films;\n\}\n/);
+    // the page of an invite link comes from the same address, and nothing else is judged on the way
+    assert.match(
+        plain.npmAdvanced,
+        /\nerror_page 401 = \/__pinhole_release;\nlocation = \/__pinhole_release \{\n {2}internal;\n {2}auth_request off;\n[^}]*\n {2}proxy_pass http:\/\/nginx-pinhole:8080\/release\?films;\n\}$/,
+    );
+    assert.match(plain.npmAdvanced, /\n {2}proxy_set_header X-Original-Method \$request_method;\n/);
     assert.match(plain.npmAdvanced, /proxy_connect_timeout 5s;\n {2}proxy_read_timeout 10s;/);
     assert.equal(plain.npmHttpTop, null);
     assert.ok(!plain.npmAdvanced.includes('pinhole_site') && !plain.nginx.includes('log_format'));

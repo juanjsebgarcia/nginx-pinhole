@@ -18,7 +18,7 @@
 // scenarios after this one start from the same state.
 import { adminPost, createInvite, forgetLiveInvites, kickAll, revokeInvite, statusPage } from '../lib/admin.ts';
 import type { Page } from '../lib/admin.ts';
-import { visit } from '../lib/devices.ts';
+import { openInvite, visit } from '../lib/devices.ts';
 import {
     DB,
     backUpState,
@@ -323,7 +323,7 @@ export default scenario({
                 t.note(`filler: ${filled.stdout.trim()}`);
                 expect((await tvStatus()) !== 200, 'the kicked TV is let in');
                 expect(
-                    (await visit('outsider', { proxy, path: `/?${invite.token}` })).status !== 200,
+                    (await openInvite('outsider', { proxy, token: invite.token })).last.status !== 200,
                     'the revoked link works',
                 );
             });
@@ -365,7 +365,7 @@ export default scenario({
                 expect(got !== 200, 'the kicked TV is let in again');
             });
             await t.step('disk full: while it is refused, the link revoked while it was full stays dead', async () => {
-                const got = (await visit('outsider', { proxy, path: `/?${invite.token}` })).status;
+                const got = (await openInvite('outsider', { proxy, token: invite.token })).last.status;
                 t.note(`the revoked link gets ${got}`);
                 expect(got !== 200, 'the revoked link let a network in');
             });

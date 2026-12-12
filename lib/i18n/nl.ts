@@ -377,12 +377,12 @@ export const nl: Messages = {
     'invites.error.notLive': 'Deze uitnodiging loopt niet meer, dus er valt niets in te trekken.',
     'invites.created.title': 'Uitnodiging gemaakt',
     'invites.created.body':
-        'Voor “{label}” op dienst “{site}”. De link kan tot {until} voor het eerst worden geopend. Daarna werkt hij alleen vanaf dat netwerk, gedurende {duration}.',
+        'Voor “{label}” op dienst “{site}”. De link kan tot {until} worden gebruikt: bij openen verschijnt een pagina met de knop “Vrijgeven”, en het netwerk van waaruit die wordt ingedrukt krijgt toegang gedurende {duration}. Daarna werkt de link alleen vanaf dat netwerk.',
     'invites.created.once':
         '{b}Deze link wordt maar één keer getoond.{/b} {product} bewaart het token niet en kan de link dus niet opnieuw tonen.',
     'invites.created.qrLabel': 'QR-code van de uitnodigingslink',
     'invites.created.qrCaption':
-        'Scan deze met het apparaat van de gast om de link daar te openen. Het eerste netwerk dat de link opent, krijgt de toegang.',
+        'Scan dit met het apparaat van de gast en druk op de pagina die opent op “Vrijgeven”. Het netwerk van waaruit op “Vrijgeven” wordt gedrukt, krijgt de toegang.',
     'invites.created.qrRefused':
         'Er wordt geen QR-code getoond: de link is langer dan de {max} bytes die {product} erin kwijt kan. Kopieer in plaats daarvan de link.',
     'invites.created.noPublicUrl':
@@ -703,4 +703,22 @@ export const nl: Messages = {
     'unsaved.continue': 'Doorgaan',
     'unsaved.relink':
         'De nieuwe link werkt nu, maar kon niet in het statusbestand worden opgeslagen: na een herstart van {product} zou de oude link weer werken en deze niet. In het log staat waarom.',
+    'invites.created.share':
+        'De QR-code laten zien is de veiligste manier om de link over te dragen. Stuurt u hem toch, gebruik dan een privébericht. Apps die links openen om een voorbeeld te tonen, kunnen hem niet opmaken, want alleen op “Vrijgeven” drukken doet dat; maar wie het bericht kan lezen, kan als eerste drukken.',
+    'invites.shown.title': 'Link al getoond',
+    'invites.shown.body':
+        'Deze link is één keer getoond en wordt niet bewaard, dus hij kan niet opnieuw worden getoond. De pagina herladen of teruggaan maakt geen nieuwe uitnodiging. Bent u de link kwijt, gebruik dan “Nieuwe link” naast de uitnodiging.',
+    'release.title': 'Uitnodiging voor {site}',
+    'release.body':
+        'Druk op “Vrijgeven” op het apparaat dat u wilt gebruiken, op het netwerk vanwaar u het gaat gebruiken. De link werkt één keer: dat netwerk krijgt een tijdlang toegang, en daarna werkt de link nergens anders meer.',
+    'release.button': 'Vrijgeven',
+    'release.refused.title': 'Deze link kan niet worden gebruikt',
+    'release.refused.body':
+        'Hij is al gebruikt, is verlopen of is ingetrokken. Vraag degene die hem stuurde om een nieuwe.',
+    'status.alerts.plain':
+        'Meldingen naar {host} gaan via gewoon http, onversleuteld, met de bezoekersadressen en labels erin. Gebruik https of het privé-IP-adres van de ontvanger.',
+    'status.alerts.plainToken':
+        'Het ntfy-toegangstoken (ALERT_NTFY_TOKEN) gaat met elke melding mee, dus wat dit verkeer ziet, kan het lezen en gebruiken.',
+    'status.alerts.plainName':
+        '{host} is een naam, geen adres: elk apparaat in uw netwerk dat op die naam antwoordt, ontvangt de meldingen. Elk apparaat kan een .local-naam opeisen.',
 };

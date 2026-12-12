@@ -1,10 +1,12 @@
-import type { AppHandler } from '../lib/context.ts';
+import type { AppHandler, AppResponse } from '../lib/context.ts';
 import { policyOf, whitelistOf } from '../lib/context.ts';
 import { recordWrongSecret } from '../lib/guesses.ts';
 import type { GuessGuard } from '../lib/guesses.ts';
+import { isPrefetch, isPreviewOrPrefetch, landingPath, sendReleasePage, visitorMethod } from '../lib/invite_release.ts';
 import { inviteStatus } from '../lib/invites.ts';
-import type { InviteStore } from '../lib/invites.ts';
+import type { Invite, InviteStore } from '../lib/invites.ts';
 import { DEFAULT_SLIDING_TIMEOUT } from '../lib/policy.ts';
+import type { Policy } from '../lib/policy.ts';
 import type { Clock } from '../lib/time.ts';
 
 // Redeems an invite link (see docs/invites.md). It runs after the
@@ -13,14 +15,22 @@ import type { Clock } from '../lib/time.ts';
 // and the invite is itself the one-time secret. Geo rules and exclusions have
 // already been applied; key isolation does not apply, as an invite is not a key.
 //
-// Only a link that is still pending is redeemed. A link that has expired, was
-// revoked, or whose access has ended is passed on, and the key check refuses
-// it like any key that does not exist. A link opened from another address
-// while its access lasts is refused here, and is the one case that raises the
-// `invite_reuse` alert.
+// Opening a pending link does not redeem it: the answer is 401 with the page
+// that has the Release button (lib/invite_release.ts), and only the POST that
+// button sends redeems it. So a link previewer, a mail scanner or a browser
+// fetching the page ahead of time cannot use a guest's invite up. A proxy that
+// does not say what the visitor's request was (an nginx snippet from before
+// the Release button) gets the old way: the first request that opens the link
+// redeems it, unless it looks like a preview or a prefetch.
+//
+// A link that has expired, was revoked, or whose access has ended is passed
+// on, and the key check refuses it like any key that does not exist. A link
+// opened from another address while its access lasts is refused here, and is
+// the one case that raises the `invite_reuse` alert (not for a link previewer,
+// which fetches a link it was shown whenever it likes).
 export const verifyInvite =
     (now: Clock, invites: InviteStore | undefined, guesses: GuessGuard): AppHandler =>
-    (_req, res) => {
+    (req, res) => {
         if (!invites) return;
         const policy = policyOf(res);
         if (policy.accessKeys.length === 0) return;
@@ -34,61 +44,57 @@ export const verifyInvite =
         logger.addScrubString(visitorKey);
         logger.addMeta('invite', invite.label, true);
 
-        const nowMs = now();
-        const whitelist = whitelistOf(res);
-        const status = inviteStatus(invite, nowMs, res.locals.whitelistStore);
+        const status = inviteStatus(invite, now(), res.locals.whitelistStore);
+        const method = visitorMethod(req);
 
         if (status === 'pending') {
-            const sliding =
-                invite.idle === 'none'
-                    ? undefined
-                    : invite.idle === 'default'
-                      ? (policy.slidingTimeout ?? DEFAULT_SLIDING_TIMEOUT)
-                      : invite.idle;
-            invite.redeemedAt = nowMs;
-            invite.boundIp = forwardedIP;
-            invite.accessEndsAt = nowMs + invite.accessMs;
-            whitelist.set(forwardedIP, {
-                createdAt: nowMs,
-                lastModifiedAt: nowMs,
-                keyHash: invite.tokenHash,
-                keyHint: '(invite)',
-                label: `${invite.label} (invite)`,
-                countryCode: res.locals.ipCountryCode,
-                fixedTimeout: invite.accessMs,
-                ...(sliding === undefined ? {} : { slidingTimeout: sliding }),
-                inviteId: invite.id,
-            });
-            // A redemption that is not on disk could be undone by a restart,
-            // and the used link would then let a second network in. So it is
-            // saved before the answer, and refused when it cannot be: the
-            // link stays pending and works once the database can be written.
-            if (!res.locals.saveNow()) {
-                delete invite.redeemedAt;
-                delete invite.boundIp;
-                delete invite.accessEndsAt;
-                whitelist.delete(forwardedIP);
-                logger.error(
-                    'Invite not redeemed: it could not be saved. The link still works once the state database can be written. Rejected.',
+            if (method === undefined) {
+                // a proxy that passes no method: the link is redeemed by opening it
+                if (isPreviewOrPrefetch(req.headers)) {
+                    logger.notice('Invite link fetched by a link preview or ahead of time; not redeemed. Rejected.');
+                    res.statusCode = 403;
+                    res.end();
+                    return;
+                }
+                if (!redeem(now, invite, policy, res)) return;
+                logger.warn(
+                    'Invite redeemed by opening its link: the proxy does not pass the request method (X-Original-Method), so there was no Release button. Copy the snippet again from the Setup page.',
                 );
-                res.statusCode = 503;
+                res.statusCode = 200;
                 res.end();
                 return;
             }
-            logger.notice('Invite redeemed, IP added.');
-            alerts.inviteRedeemed({
-                site,
-                label: invite.label,
-                ip: forwardedIP,
-                country: res.locals.ipCountryCode,
-                accessEndsAt: invite.accessEndsAt,
-            });
-            res.statusCode = 200;
-            res.end();
+            if (method.method !== 'POST' || isPrefetch(req.headers)) {
+                logger.info('Invite link opened; it is used once Release is pressed.');
+                sendReleasePage(req, res, 'ask', site, 401);
+                return;
+            }
+            if (!redeem(now, invite, policy, res)) return;
+            // The visitor goes on to the service without the token in the
+            // address. Forward auth hands this answer on, so it can be the
+            // redirect itself; nginx only takes 401 here, and its error_page
+            // then asks /release, which sends the redirect.
+            if (method.via === 'forwarded') {
+                res.statusCode = 303;
+                res.setHeader('Location', landingPath(res.locals.originalURI));
+                res.setHeader('Cache-Control', 'no-store');
+                res.setHeader('Referrer-Policy', 'no-referrer');
+                res.end();
+            } else {
+                res.statusCode = 401;
+                res.end();
+            }
             return;
         }
 
         if (status === 'active' && invite.boundIp !== forwardedIP) {
+            if (isPreviewOrPrefetch(req.headers)) {
+                // a preview of a link that was already used is no attempt to use it
+                logger.notice(`Invite is bound to IP ${invite.boundIp ?? ''}; a link preview fetched it. Rejected.`);
+                res.statusCode = 403;
+                res.end();
+                return;
+            }
             // someone else is holding a link that is bound to another network
             logger.warn(`Invite is bound to IP ${invite.boundIp ?? ''}. Rejected.`);
             recordWrongSecret(guesses, res);
@@ -108,3 +114,56 @@ export const verifyInvite =
         // removed: not a way in. Say why in the log; the key check refuses it.
         logger.queue(`Invite is ${status}.`);
     };
+
+// Binds a pending invite to the visitor's address and lets that address in.
+// Returns false, having answered, when that could not be saved.
+const redeem = (now: Clock, invite: Invite, policy: Policy, res: AppResponse): boolean => {
+    const { logger, forwardedIP, storeName: site, alerts } = res.locals;
+    const nowMs = now();
+    const whitelist = whitelistOf(res);
+    const sliding =
+        invite.idle === 'none'
+            ? undefined
+            : invite.idle === 'default'
+              ? (policy.slidingTimeout ?? DEFAULT_SLIDING_TIMEOUT)
+              : invite.idle;
+    invite.redeemedAt = nowMs;
+    invite.boundIp = forwardedIP;
+    invite.accessEndsAt = nowMs + invite.accessMs;
+    whitelist.set(forwardedIP, {
+        createdAt: nowMs,
+        lastModifiedAt: nowMs,
+        keyHash: invite.tokenHash,
+        keyHint: '(invite)',
+        label: `${invite.label} (invite)`,
+        countryCode: res.locals.ipCountryCode,
+        fixedTimeout: invite.accessMs,
+        ...(sliding === undefined ? {} : { slidingTimeout: sliding }),
+        inviteId: invite.id,
+    });
+    // A redemption that is not on disk could be undone by a restart, and the
+    // used link would then let a second network in. So it is saved before the
+    // answer, and refused when it cannot be: the link stays pending and works
+    // once the database can be written.
+    if (!res.locals.saveNow()) {
+        delete invite.redeemedAt;
+        delete invite.boundIp;
+        delete invite.accessEndsAt;
+        whitelist.delete(forwardedIP);
+        logger.error(
+            'Invite not redeemed: it could not be saved. The link still works once the state database can be written. Rejected.',
+        );
+        res.statusCode = 503;
+        res.end();
+        return false;
+    }
+    logger.notice('Invite redeemed, IP added.');
+    alerts.inviteRedeemed({
+        site,
+        label: invite.label,
+        ip: forwardedIP,
+        country: res.locals.ipCountryCode,
+        accessEndsAt: invite.accessEndsAt,
+    });
+    return true;
+};

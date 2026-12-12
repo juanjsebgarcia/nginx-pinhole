@@ -297,7 +297,7 @@ test('an address inside ipExclude passes without a key; one outside does not', a
 
 // ---- invites ----
 
-test('an invite made on the admin page lets one network in; a second network is refused and alerted', async () => {
+test('an invite made on the admin page lets in the network that presses Release; previews use nothing; a second network is refused and alerted', async () => {
     const [guest, forwarded] = [freshIp(), freshIp()];
     const admin = (...args: string[]) =>
         inVisitor(['curl', '-sS', '--max-time', '10', '-u', `admin:${ADMIN_PASSWORD}`, ...args]);
@@ -318,6 +318,8 @@ test('an invite made on the admin page lets one network in; a second network is 
         'access=4h',
         '--data-urlencode',
         'idle=default',
+        // the answer is a redirect to the page that shows the link once
+        '--location',
         'http://nginx-pinhole:3001/admin/invites/create',
     );
     assert.ok(created.stdout.includes('This link is shown only once'), created.stdout);
@@ -325,9 +327,48 @@ test('an invite made on the admin page lets one network in; a second network is 
     const token = /\?([\w-]{43})$/.exec(link)?.[1];
     assert.ok(token, `no token in the link ${link}`);
 
+    // Opening the link through nginx, as a browser, a link preview or a
+    // prefetch would; `post` is a press of the page's Release button.
+    const open = async (from: string, extra: string[] = []) => {
+        const result = await inVisitor([
+            'curl',
+            '-sS',
+            '--max-time',
+            '15',
+            '--interface',
+            from,
+            '-o',
+            '-',
+            '-w',
+            '\n%{http_code} %header{location}',
+            '-H',
+            'Host: invitesite.e2e',
+            ...extra,
+            `http://nginx/?${token}`,
+        ]);
+        const cut = result.stdout.lastIndexOf('\n');
+        const [status = '0', location = ''] = result.stdout.slice(cut + 1).split(' ');
+        return { status: Number(status), location, body: result.stdout.slice(0, Math.max(cut, 0)) };
+    };
+    const post = ['-X', 'POST', '--data', '', '-H', 'Sec-Fetch-Dest: document', '-H', 'Sec-Fetch-Mode: navigate'];
+
     refused(await keyless(guest, 'invitesite'));
-    allowed(await login(guest, 'invitesite', token), 'invitesite');
+    // nginx shows Nginx Pinhole's page with the Release button, and nothing is used up
+    const page = await open(guest);
+    assert.equal(page.status, 401, page.body);
+    assert.match(page.body, /<form method="post"><button type="submit">Release<\/button><\/form>/);
+    assert.ok(!page.body.includes(token), 'the page repeats the token');
+    refused(await keyless(guest, 'invitesite'));
+    // a chat app's preview and a browser's prefetch use nothing either
+    assert.equal((await open(guest, ['-H', 'User-Agent: Slackbot-LinkExpanding 1.0'])).status, 401);
+    assert.equal((await open(guest, [...post, '-H', 'Sec-Purpose: prefetch'])).status, 401);
+    refused(await keyless(guest, 'invitesite'));
+    // pressing Release lets the guest's network in, and leads to the service without the token
+    const released = await open(guest, post);
+    assert.equal(released.status, 303, released.body);
+    assert.equal(released.location, '/');
     allowed(await keyless(guest, 'invitesite'), 'invitesite');
+    loggedIn.add(guest);
     const second = await login(forwarded, 'invitesite', token);
     assert.equal(second.status, 403);
     refused(await keyless(forwarded, 'invitesite'));

@@ -2,35 +2,44 @@
 // (05-invites): two networks racing to redeem one still-pending link at the
 // same instant, a token mangled in the ways a copy-paste or a URL encoder
 // would mangle it, and a token carried in the Referer header rather than the
-// address bar. In every case at most the one network that may be let in is,
-// and a mangled or misplaced token opens nothing.
-import { admittedOn, createInvite, forgetLiveInvites, revokeInvite } from '../lib/admin.ts';
-import { leaked, visit } from '../lib/devices.ts';
+// address bar; and link previews, scanners and prefetches, which must never
+// use a guest's invite up (only pressing Release does). In every case at most
+// the one network that may be let in is, and a mangled or misplaced token
+// opens nothing.
+import { admittedOn, createInvite, forgetLiveInvites, inviteRow, revokeInvite } from '../lib/admin.ts';
+import { NAVIGATION_HEADERS, leaked, openInvite, visit } from '../lib/devices.ts';
 import { expect, scenario } from '../lib/scenario.ts';
 import { serviceOf, spareAddress } from '../lib/stack.ts';
 
 export default scenario({
     id: 'invite-abuse',
-    title: 'invite links: redemption races, mangled tokens, and a token in the Referer',
+    title: 'invite links: redemption races, mangled tokens, a token in the Referer, and previews',
     run: async (t) => {
         const { proxy } = t;
         const service = serviceOf(proxy);
         await forgetLiveInvites();
 
-        await t.step('two networks redeeming one pending link at once: only one is let in', async () => {
+        await t.step('two networks pressing Release on one pending link at once: only one is let in', async () => {
             const invite = await createInvite(service, `Race ${proxy}`, { redeem: '1h', access: '4h' });
             const [a, b] = [spareAddress(), spareAddress()];
+            const press = (from: string) =>
+                visit('attacker', {
+                    proxy,
+                    from,
+                    path: `/?${invite.token}`,
+                    method: 'POST',
+                    body: '',
+                    headers: { ...NAVIGATION_HEADERS, 'Content-Type': 'application/x-www-form-urlencoded' },
+                });
             // fire both at the same instant, each from its own address
-            const [first, second] = await Promise.all([
-                visit('attacker', { proxy, from: a, path: `/?${invite.token}` }),
-                visit('attacker', { proxy, from: b, path: `/?${invite.token}` }),
-            ]);
+            const [first, second] = await Promise.all([press(a), press(b)]);
             const statuses = [first.status, second.status].sort();
             t.note(`statuses from the two racers: ${statuses.join(', ')}`);
-            const won = [first, second].filter((seen) => seen.status === 200);
+            // the winner is sent on to the service; the loser is refused
+            const won = [first, second].filter((seen) => seen.status === 303);
             expect(won.length === 1, `${won.length} of the two racers were let in, not one`);
             expect(
-                !leaked(won.length === 1 ? (first.status === 200 ? second : first) : first),
+                !leaked(won.length === 1 ? (first.status === 303 ? second : first) : first),
                 'the loser saw the service',
             );
             const admitted = await admittedOn(service);
@@ -77,7 +86,7 @@ export default scenario({
             // consume the single-use invite. Redeemed from the guest network, a
             // stable address, so this positive check does not depend on the
             // recycled spare-address pool (which repeated lab runs can lock out).
-            const ok = await visit('phone', { proxy, path: `/?${token}` });
+            const ok = (await openInvite('phone', { proxy, token })).last;
             expect(ok.status === 200, `the untouched token no longer worked (${ok.status})`);
             await revokeInvite(invite.id);
         });
@@ -94,6 +103,38 @@ export default scenario({
             t.note(`token in Referer -> ${seen.status}`);
             expect(seen.status === 403 && !leaked(seen), `a token in the Referer was accepted (${seen.status})`);
             expect(!(await admittedOn(service)).includes(from), 'a token in the Referer admitted the address');
+            await revokeInvite(invite.id);
+        });
+
+        await t.step('link previews, scanners and prefetches are shown the Release page and use nothing', async () => {
+            const invite = await createInvite(service, `Preview ${proxy}`, { redeem: '1h', access: '4h' });
+            const path = `/?${invite.token}`;
+            const fetchers: [string, Record<string, string>, string?][] = [
+                ['a chat app preview', { 'User-Agent': 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)' }],
+                ['a social network preview', { 'User-Agent': 'facebookexternalhit/1.1' }],
+                ['a messenger preview', { 'User-Agent': 'WhatsApp/2.23.20.0 A' }],
+                ['a browser prefetch', { ...NAVIGATION_HEADERS, 'Sec-Purpose': 'prefetch' }],
+                ['a prefetch POST', { ...NAVIGATION_HEADERS, 'Sec-Purpose': 'prefetch' }, 'POST'],
+                ['a POST from a script, not a page', { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Mode': 'cors' }, 'POST'],
+            ];
+            for (const [what, headers, method] of fetchers) {
+                const from = spareAddress();
+                const seen = await visit('attacker', {
+                    proxy,
+                    from,
+                    path,
+                    headers,
+                    ...(method === undefined ? {} : { method, body: '' }),
+                });
+                t.note(`${what} -> ${seen.status}`);
+                expect(seen.status === 401 && !leaked(seen), `${what} got ${seen.status}`);
+                expect(!(await admittedOn(service)).includes(from), `${what} admitted ${from}`);
+            }
+            const row = await inviteRow(service, invite.id);
+            expect(/pending/i.test(row), `the invite is no longer pending: ${row}`);
+            // and the guest can still press Release
+            const ok = (await openInvite('phone', { proxy, token: invite.token })).last;
+            expect(ok.status === 200, `the guest was refused after the previews (${ok.status})`);
             await revokeInvite(invite.id);
         });
     },

@@ -23,7 +23,8 @@ test('admin IP delete removes previously allowed IP', async (t) => {
     await R.get('/verify').set('x-nipw-key', KEY_LIST_ONE).set('x-forwarded-for', IPV4_ONE).expect(200);
     const token = await adminToken(R);
     await R.admin
-        .post(`/admin/delete?ip=${IPV4_ONE}&whitelist=&token=${token}`)
+        .post(`/admin/delete?ip=${IPV4_ONE}&whitelist=`)
+        .form({ token })
         .set('authorization', ADMIN_AUTH)
         .expect(303);
     await R.get('/verify').set('x-nipw-key', KEY_LIST_ONE).set('x-forwarded-for', IPV4_ONE).expect(403);
@@ -38,7 +39,7 @@ test('admin list cleanup removes previously allowed IP', async (t) => {
         .expect(200);
     await R.get('/verify').set('x-nipw-key', KEY_LIST_ONE).set('x-forwarded-for', IPV4_ONE).expect(200);
     const token = await adminToken(R);
-    await R.admin.post(`/admin/delete?ip=all&whitelist=&token=${token}`).set('authorization', ADMIN_AUTH).expect(303);
+    await R.admin.post(`/admin/delete?ip=all&whitelist=`).form({ token }).set('authorization', ADMIN_AUTH).expect(303);
     await R.get('/verify').set('x-nipw-key', KEY_LIST_ONE).set('x-forwarded-for', IPV4_ONE).expect(403);
 });
 

@@ -10,7 +10,7 @@ import {
     revokeInvite,
     setTheme,
 } from '../lib/admin.ts';
-import { visit } from '../lib/devices.ts';
+import { openInvite, visit } from '../lib/devices.ts';
 import { expect, scenario } from '../lib/scenario.ts';
 import { ADDRESS, compose, keyOf, serviceOf, spareAddress, waitFor } from '../lib/stack.ts';
 
@@ -56,7 +56,7 @@ export default scenario({
             t.note(row);
             expect(/pending/i.test(row), 'the invite is not listed as pending after the restart');
             const guest = spareAddress();
-            const seen = await visit('attacker', { proxy, from: guest, path: `/?${token}` });
+            const seen = (await openInvite('attacker', { proxy, from: guest, token })).last;
             expect(seen.status === 200, `the invite link answered ${seen.status}`);
         });
 

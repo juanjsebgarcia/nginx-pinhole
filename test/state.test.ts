@@ -329,7 +329,8 @@ test('logout, admin deletes and expiry purges are saved', async (t) => {
 
     const token = await adminToken(R);
     await R.admin
-        .post(`/admin/delete?whitelist=default&ip=2.2.2.2&token=${token}`)
+        .post(`/admin/delete?whitelist=default&ip=2.2.2.2`)
+        .form({ token })
         .set('authorization', ADMIN_AUTH)
         .expect(303);
     persistence.flush();
@@ -342,7 +343,8 @@ test('logout, admin deletes and expiry purges are saved', async (t) => {
     assert.deepEqual(ips(), ['4.4.4.4'], 'expiry purge');
 
     await R.admin
-        .post(`/admin/delete?whitelist=default&ip=all&token=${token}`)
+        .post(`/admin/delete?whitelist=default&ip=all`)
+        .form({ token })
         .set('authorization', ADMIN_AUTH)
         .expect(303);
     persistence.flush();

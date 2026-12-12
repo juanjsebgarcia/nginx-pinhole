@@ -39,7 +39,7 @@ import {
     type Page,
 } from '../lib/admin.ts';
 import { attachToBackend, detachFromBackend, request } from '../lib/attack.ts';
-import { raw, rawPlain, visit } from '../lib/devices.ts';
+import { openInvite, raw, rawPlain, visit } from '../lib/devices.ts';
 import { expect, scenario, type Tools } from '../lib/scenario.ts';
 import {
     ADDRESS,
@@ -396,11 +396,13 @@ const visitorStep = async (t: Tools, p: Proxy): Promise<string> => {
     // an invite whose label is a marker, opened by a guest whose User-Agent is one
     await forgetLiveInvites();
     const invite = await createInvite(service, marker(`${p}label`), { redeem: '1h', access: '4h' });
-    const redeemed = await visit('outsider', {
-        proxy: p,
-        path: `/?${invite.token}`,
-        headers: { 'User-Agent': marker(`${p}gua`) },
-    });
+    const redeemed = (
+        await openInvite('outsider', {
+            proxy: p,
+            token: invite.token,
+            headers: { 'User-Agent': marker(`${p}gua`) },
+        })
+    ).last;
     t.note(`the guest opened the invite with a marker User-Agent: ${redeemed.status}`);
     expect(redeemed.status === 200, `the invite could not be opened: ${redeemed.status}`);
     return invite.id;
@@ -550,20 +552,16 @@ export default scenario({
                 }
                 return Promise.resolve();
             });
-            await t.step(
-                'the answers that are not pages say they are plain text, with nosniff and a CSP',
-                () => {
-                    const bare = bodies.filter(
-                        ({ response: { headers } }) =>
-                            !(headers.get('content-type') ?? '').startsWith('text/plain') ||
-                            headers.get('x-content-type-options') !== 'nosniff' ||
-                            headers.get('content-security-policy') === null,
-                    );
-                    expect(bare.length === 0, `without them: ${bare.map((b) => b.what).join(', ')}`);
-                    return Promise.resolve();
-                },
-                { finding: 'E1' },
-            );
+            await t.step('the answers that are not pages say they are plain text, with nosniff and a CSP', () => {
+                const bare = bodies.filter(
+                    ({ response: { headers } }) =>
+                        headers.get('content-type') !== 'text/plain; charset=utf-8' ||
+                        headers.get('x-content-type-options') !== 'nosniff' ||
+                        headers.get('content-security-policy') !== "default-src 'none'; frame-ancestors 'none'",
+                );
+                expect(bare.length === 0, `without them: ${bare.map((b) => b.what).join(', ')}`);
+                return Promise.resolve();
+            });
         }
 
         await t.step('alerts carry the invite label as plain text', async () => {

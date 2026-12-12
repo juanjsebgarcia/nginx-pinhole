@@ -47,6 +47,14 @@ export default scenario({
             );
             t.note(`POST with a wrong token -> ${wrongToken.status}`);
             expect(wrongToken.status === 403, `a wrong-token POST was accepted: ${wrongToken.status}`);
+
+            // the right token, but in the address instead of the body
+            const inQuery = await api(
+                `/admin/delete?token=${encodeURIComponent(await csrfToken())}`,
+                form({ site: 'medianpm', ip: 'all', next: '/admin/' }),
+            );
+            t.note(`POST with the token in the address -> ${inQuery.status}`);
+            expect(inQuery.status === 403, `a token in the address was accepted: ${inQuery.status}`);
         });
 
         await t.step('the redirect target after a change cannot be pointed off the admin pages', async () => {
@@ -58,6 +66,9 @@ export default scenario({
                 '/\t/evil.example',
                 'javascript:alert(1)',
                 'http://evil.example/admin/',
+                '/admin//evil.example/',
+                '/admin/../../evil.example',
+                '/admin/%2e%2e/%2e%2e/evil.example',
             ];
             for (const next of offsite) {
                 const res = await api('/admin/theme', form({ token, theme: 'auto', next }));
@@ -68,6 +79,7 @@ export default scenario({
                     location.startsWith('/admin') && !location.toLowerCase().includes('evil.example'),
                     `the redirect was steered off-site: ${location}`,
                 );
+                expect(location === '/admin/', `the redirect kept an odd target: ${location}`);
             }
         });
 

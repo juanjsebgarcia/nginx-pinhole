@@ -17,7 +17,7 @@
 // end, so the scenarios after this one start from the same state.
 import { adminPost, createInvite, forgetLiveInvites, kickAll, type Invite } from '../lib/admin.ts';
 import type { Page } from '../lib/admin.ts';
-import { burst, visit } from '../lib/devices.ts';
+import { NAVIGATION_HEADERS, burst, openInvite, visit } from '../lib/devices.ts';
 import {
     backUpState,
     forgetBackup,
@@ -116,10 +116,24 @@ export default scenario({
                     await kickAll(service);
                     await forgetLiveInvites();
                     invite = await createInvite(service, `Crash ${proxy}`, { redeem: '1h', access: '4h' });
+                    // the guest opens the link: the page with the Release button, which uses nothing
+                    const page = await visit('phone', {
+                        proxy,
+                        path: `/?${invite.token}`,
+                        headers: NAVIGATION_HEADERS,
+                    });
+                    expect(page.status === 401, `the invite link did not show the Release page: ${page.status}`);
                 },
                 async () => {
-                    const seen = await visit('phone', { proxy, path: `/?${invite?.token ?? ''}` });
-                    expect(seen.status === 200, `the invite did not let the phone in: ${seen.status}`);
+                    // the press of Release is the redemption
+                    const seen = await visit('phone', {
+                        proxy,
+                        path: `/?${invite?.token ?? ''}`,
+                        method: 'POST',
+                        body: '',
+                        headers: { ...NAVIGATION_HEADERS, 'Content-Type': 'application/x-www-form-urlencoded' },
+                    });
+                    expect(seen.status === 303, `pressing Release did not let the phone in: ${seen.status}`);
                 },
             );
             const redeemTiming = timing;
@@ -139,7 +153,7 @@ export default scenario({
                 expect(seen.status === 200, 'the guest lost the access the invite gave');
             });
             await t.step('the used link does not let a second network in after the restart', async () => {
-                const seen = await visit('outsider', { proxy, path: `/?${invite?.token ?? ''}` });
+                const seen = (await openInvite('outsider', { proxy, token: invite?.token ?? '' })).last;
                 t.note(`the same link from another network gets ${seen.status}`);
                 expect(seen.status !== 200, 'the used one-time link let a second network in');
             });
