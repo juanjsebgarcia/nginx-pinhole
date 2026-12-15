@@ -296,13 +296,15 @@ jobs:
             echo "the state database has mode '$mode', expected 600"
             exit 1
           fi
-          # the image's /state is writable by anyone, and sticky as /tmp is
-          state_mode='console.log((process.getBuiltinModule("node:fs").statSync("/state").mode & 0o7777).toString(8))'
-          mode="$(docker run --rm --entrypoint /nodejs/bin/node pinhole-smoke:pr --eval "$state_mode")"
-          if [ "$mode" != "1777" ]; then
-            echo "/state in the image has mode '$mode', expected 1777"
+          # the image's /state is root's, writable by anyone and sticky, as
+          # /tmp is; / stays root's and not writable
+          modes='const fs = process.getBuiltinModule("node:fs"); console.log(["/state", "/"].map((p) => { const s = fs.statSync(p); return `${s.uid}:${(s.mode & 0o7777).toString(8)}`; }).join(" "))'
+          mode="$(docker run --rm --entrypoint /nodejs/bin/node pinhole-smoke:pr --eval "$modes")"
+          if [ "$mode" != "0:1777 0:755" ]; then
+            echo "/state and / in the image are '$mode' (owner:mode), expected '0:1777 0:755'"
             exit 1
           fi
+          state_mode='console.log((process.getBuiltinModule("node:fs").statSync("/state").mode & 0o7777).toString(8))'
           echo "/state on the named volume has mode $(docker exec pinhole-smoke /nodejs/bin/node --eval "$state_mode")
           docker restart pinhole-smoke > /dev/null
           wait_for_answer
