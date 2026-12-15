@@ -171,7 +171,7 @@ test('the database trims failures first too, and loads the feed with the others 
 test('the Activity page words the summary line without an address', async (t) => {
     const R = await startApp(t);
     for (let i = 0; i < MAX_FAILURE_LINES + 5; i++) {
-        await visit(R, '/verify', `198.51.100.${i}`, '/?wrong').set('x-nipw-key', 'GoodKey1').expect(403);
+        await visit(R, '/verify', `198.51.100.${i}`, '/?WrongKey1').set('x-nipw-key', 'GoodKey1').expect(403);
     }
     const html = (await R.admin.get('/admin/activity').set('authorization', ADMIN_AUTH).expect(200)).text;
     assert.match(html, /Wrong keys or codes were tried on default from many addresses <span class="muted">\(5 times\)/);
