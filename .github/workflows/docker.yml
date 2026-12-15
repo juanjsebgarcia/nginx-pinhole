@@ -305,7 +305,7 @@ jobs:
             exit 1
           fi
           state_mode='console.log((process.getBuiltinModule("node:fs").statSync("/state").mode & 0o7777).toString(8))'
-          echo "/state on the named volume has mode $(docker exec pinhole-smoke /nodejs/bin/node --eval "$state_mode")
+          echo "/state on the named volume has mode $(docker exec pinhole-smoke /nodejs/bin/node --eval "$state_mode")"
           docker restart pinhole-smoke > /dev/null
           wait_for_answer
           expect 200 --header 'X-Forwarded-For: 8.8.8.8' --header 'X-Original-URI: /' http://127.0.0.1:3000/verify
