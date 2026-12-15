@@ -97,7 +97,7 @@ After recreating the container (`docker compose up -d` with a new image does), r
 
 ### State on a bind mount
 
-The container's filesystem is read-only, so the database goes on a volume. The image has a `/state` directory that anyone can write to, and a named volume copies it, so the example works whatever `user:` you run as.
+The container's filesystem is read-only, so the database goes on a volume. The image has a `/state` directory that anyone can write to (with the sticky bit, as `/tmp` has, so nobody can delete or replace another user's files there), and a named volume copies it, so the example works whatever `user:` you run as.
 
 A bind mount (`./state:/state`) copies nothing from the image. Create the directory first and make it writable by the container's user:
 

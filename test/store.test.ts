@@ -141,7 +141,9 @@ test('a version 3 JSON state file is imported once into a database next to it, a
         },
         { version: 3, invites: [INVITE, USED_INVITE] },
     );
-    fs.writeFileSync(file, json);
+    // as an earlier version, or a copy by hand, may have left it: readable by anyone
+    fs.writeFileSync(file, json, { mode: 0o644 });
+    fs.chmodSync(file, 0o644);
     const clock = { now: START };
 
     let first: Started | undefined;
@@ -160,6 +162,8 @@ test('a version 3 JSON state file is imported once into a database next to it, a
         ['pinhole-state.db', kept],
     );
     assert.equal(fs.readFileSync(path.join(dir, kept), 'utf8'), json, 'the JSON file is kept as it was');
+    // but no longer readable by others: it lists the same addresses as the database
+    assert.equal(fs.statSync(path.join(dir, kept)).mode & 0o777, 0o600);
     assert.equal(first.app.persistence.file, database);
     // the log says what happened and what to do
     assert.match(logs, /Imported the JSON state file .*pinhole-state\.json into the database .*pinhole-state\.db/);

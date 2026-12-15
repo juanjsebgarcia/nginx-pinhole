@@ -44,7 +44,7 @@ Hashing a key takes about 40 ms and 32 MiB. Pinhole hashes every key of the conf
 
 **Versions.** A newer Pinhole migrates an older database forward by itself. An older Pinhole refuses a database written by a newer one.
 
-**Coming from a JSON state file.** If `STATE_FILE` names a JSON state file from an earlier version, Pinhole imports it once into a database next to it, with `.db` in place of `.json`. The JSON file is renamed to `<name>.imported-<date>`, never deleted, and a `notice` line asks you to point `STATE_FILE` at the new path. If both a database and a JSON file are there, Pinhole refuses to start until one is moved aside.
+**Coming from a JSON state file.** If `STATE_FILE` names a JSON state file from an earlier version, Pinhole imports it once into a database next to it, with `.db` in place of `.json`. The JSON file is renamed to `<name>.imported-<date>`, made readable by Pinhole's user only (it lists the same addresses as the database), never deleted, and a `notice` line asks you to point `STATE_FILE` at the new path. If both a database and a JSON file are there, Pinhole refuses to start until one is moved aside.
 
 **Settings.** Write-ahead logging, `synchronous=NORMAL` (`FULL` for the writes made before an answer). Pinhole is the only writer. If another process holds a write lock (an `sqlite3` shell left inside a transaction, a backup tool), the writes made every second wait 20 ms for it and are tried again a second later, so requests are not held up; a write made before an answer waits a quarter of a second; the start waits 5 seconds and then refuses. Reading while it runs is safe:
 
