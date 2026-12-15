@@ -12,10 +12,11 @@
 #                       connecting address, and the backend network is an
 #                       internal bridge, which drops any source outside its
 #                       subnet)
-#   2001:db8:77::/48    a local route, so it can connect from any address in
-#                       it: each /64 is a fresh lockout bucket at the proxies.
-#                       The proxy's route back is added, and taken away, by
-#                       the scenario, in that proxy's own `-routes` container.
+#   2001:db8:8000::/33  a local route, so it can connect from any address in
+#                       it: 32 768 /48s, each a fresh lockout bucket at the
+#                       proxies for its /64, /56 and /48 alike. The proxy's
+#                       route back is added, and taken away, by the scenario,
+#                       in that proxy's own `-routes` container.
 #
 # `pinhole-headers` is a second Nginx Pinhole, the image lab:up built, run in
 # header mode (HEADER_SECRET), which the main one cannot be at the same time
@@ -52,7 +53,7 @@ services:
       - |
         dev=$$(ip -o -4 addr show | grep ' 172\.30\.39\.70/' | cut -d' ' -f2)
         for n in $$(seq 80 249); do ip addr add 172.30.39.$$n/32 dev $$dev; done
-        ip -6 route add local 2001:db8:77::/48 dev lo
+        ip -6 route add local 2001:db8:8000::/33 dev lo
         touch /tmp/ready
         exec sleep infinity
 
