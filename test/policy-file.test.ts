@@ -168,3 +168,43 @@ test('config file: the mistakes of a file say "service", under either name', () 
     assert.throws(() => parse({}), /"services" object inside/);
     assert.throws(() => parse({ service: SERVICES_BODY }), /unknown top-level setting "service"/);
 });
+
+test('config file: a JSON mistake is placed by line and column, and no part of the file is quoted', () => {
+    // each mistake sits right after a key, where JSON.parse's own message
+    // would quote the end of it
+    const files: [string, string][] = [
+        ['{"services":{"jf":{"keys":["S3CRETKEY-aaaaaaaaaaaaaaaaaaaaaaa",]}}}', 'line 1, column 64'],
+        [
+            '{"services":{"jf":{"keys":[{"label":"Mum" "key":"S3CRETKEY-bbbbbbbbbbbbbbbbbbbbbb"}]}}}',
+            'line 1, column 43',
+        ],
+        [
+            '{"services":{"jf":{"keys":["S3CRETKEY-cccccccccccccccccc"], "totp":["JBSWY3DPEHPK3PXQ"] "x":1}}}',
+            'line 1, column 89',
+        ],
+        ['{\n  "services": {\n    "jf": {"keys": ["S3CRETKEY-dddddddddddd"]}\n  }}}', 'line 4, column 5'],
+        ['{"services":{"jf":{"keys":["S3CRETKEY-eeeeeeeeeeeee\\x"]}}}', 'line 1, column 53'],
+        ['{"services":{"jf":{"keys":["S3CRETKEY-ffffffffffffffffff', 'line 1, column 57'],
+        ['S3CRETKEY-gggggggggggggggggg', 'line 1, column 1'],
+        ['{"services":{"jf":{"keys":["S3CRETKEY-hhhhhhhh"]}}, tru}', 'line 1, column 53'],
+    ];
+    for (const [text, place] of files) {
+        const secret = /S3CRETKEY-[a-z]+/.exec(text)?.[0] ?? '';
+        assert.throws(
+            () => parseConfig(text, parseInterval, parseRange),
+            (e: Error) => {
+                assert.equal(e.message, `config file is not valid JSON: the first mistake is at ${place}`, text);
+                for (let length = 4; length <= secret.length; length++) {
+                    assert.ok(!e.message.includes(secret.slice(-length)), `the message quotes the key: ${e.message}`);
+                }
+                assert.ok(!e.message.includes('JBSWY3DP'), 'the message quotes the TOTP secret');
+                assert.equal(e.cause, undefined, "the error carries JSON.parse's message along");
+                return true;
+            },
+        );
+    }
+    assert.throws(
+        () => parseConfig('', parseInterval, parseRange),
+        /^Error: config file is not valid JSON: the first mistake is at line 1, column 1$/,
+    );
+});
