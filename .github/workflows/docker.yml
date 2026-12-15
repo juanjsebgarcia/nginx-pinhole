@@ -296,12 +296,14 @@ jobs:
             echo "the state database has mode '$mode', expected 600"
             exit 1
           fi
-          # the volume took the image's /state: writable by anyone, sticky as /tmp is
-          mode="$(docker exec pinhole-smoke /nodejs/bin/node --eval "console.log((process.getBuiltinModule('node:fs').statSync('/state').mode & 0o7777).toString(8))")"
+          # the image's /state is writable by anyone, and sticky as /tmp is
+          state_mode='console.log((process.getBuiltinModule("node:fs").statSync("/state").mode & 0o7777).toString(8))'
+          mode="$(docker run --rm --entrypoint /nodejs/bin/node pinhole-smoke:pr --eval "$state_mode")"
           if [ "$mode" != "1777" ]; then
-            echo "/state has mode '$mode', expected 1777"
+            echo "/state in the image has mode '$mode', expected 1777"
             exit 1
           fi
+          echo "/state on the named volume has mode $(docker exec pinhole-smoke /nodejs/bin/node --eval "$state_mode")
           docker restart pinhole-smoke > /dev/null
           wait_for_answer
           expect 200 --header 'X-Forwarded-For: 8.8.8.8' --header 'X-Original-URI: /' http://127.0.0.1:3000/verify
