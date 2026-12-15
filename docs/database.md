@@ -40,7 +40,7 @@ Hashing a key takes about 40 ms and 32 MiB. Pinhole hashes every key of the conf
 
 **A file it cannot understand** stops the start, with one `crit` line, rather than being replaced by an empty one. The line names the file and says what is wrong: damaged, from a newer version, locked by another process, or not writable. Move a damaged file aside to start afresh (or put a backup back). Pinhole also refuses to start if it cannot write the file, including when the disk is full: at start it writes, and takes back, 128 kB more than it needs. Below 16 MB of free space it logs a warning.
 
-**Damaged rows.** A row that cannot be right (a time that is not a number, an address that is not one, an event of a kind Pinhole does not know) is left out when the database is read, and one `warn` line counts them per table. Everything else is loaded and the admin pages are drawn as usual. The rows stay in the file untouched, for you to look at.
+**Damaged rows.** A row that cannot be right (a time that is not a number or is too large for one, an address that is not one, an event of a kind Pinhole does not know) is left out when the database is read, and one `warn` line counts them per table. Everything else is loaded and the admin pages are drawn as usual. The rows stay in the file untouched, for you to look at. Traffic counts are the exception: one too large to be real is capped where it is, with its own `warn` line (see [Traffic accounting](traffic.md)).
 
 **Versions.** A newer Pinhole migrates an older database forward by itself. An older Pinhole refuses a database written by a newer one.
 
