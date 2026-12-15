@@ -1,14 +1,20 @@
 name: Refresh GeoIP database
 
 # DB-IP publishes a new free "lite" country database at the start of each
-# month. This fetches it, checks it, and merges it through a pull request so
-# there is a record of every refresh. It then starts the image build, because
-# a merge made with the workflow's own token does not trigger other workflows.
+# month. This fetches it, checks it, and opens a pull request with it. The
+# owner reviews and merges that by hand: the country database decides who
+# geoAllow admits, so a new one is never merged, or published, unreviewed.
+# Merging publishes :edge like any merge to master; :latest gets the new
+# database with the next release.
+#
+# A pull request opened with the workflow's own token starts no workflows,
+# so this starts the usual checks on the pull request's branch itself. On a
+# branch other than master they test and build the image and publish nothing.
 #
 # The work is split in two jobs so that the downloaded file, npm ci and the
-# tests only ever run with a read-only token. The job that can push, merge
-# and start the image build runs no third-party code, and only once every
-# check has passed.
+# tests only ever run with a read-only token. The job that can push and
+# open the pull request runs no third-party code, and only once every check
+# has passed.
 
 on:
   schedule:
@@ -191,9 +197,9 @@ jobs:
     if: needs.check.outputs.changed == 'true'
     runs-on: ubuntu-latest
     permissions:
-      contents: write # push the refresh branch and merge it
+      contents: write # push the refresh branch
       pull-requests: write # open the pull request
-      actions: write # start the image build
+      actions: write # start the pull request's checks
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -213,7 +219,7 @@ jobs:
           mv "$RUNNER_TEMP/geoip/dbip-country-lite.mmdb" dbip-country-lite.mmdb
           echo "$MONTH" > dbip-country-lite.version
 
-      - name: Open and merge the pull request
+      - name: Open the pull request
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MONTH: ${{ needs.check.outputs.month }}
@@ -227,15 +233,24 @@ jobs:
           git add dbip-country-lite.mmdb dbip-country-lite.version
           git commit --message "chore(geoip): refresh DB-IP country database to ${MONTH}"
           git push --force origin "$branch"
+          # a second run in the same month, before the first was merged, updates its branch
+          if [ "$(gh pr view "$branch" --json state --jq .state 2>/dev/null || true)" = "OPEN" ]; then
+            echo "The pull request for $branch is already open; its branch was updated."
+            exit 0
+          fi
           gh pr create \
             --base "$BASE" \
             --head "$branch" \
             --title "chore(geoip): refresh DB-IP country database to ${MONTH}" \
-            --body "Monthly refresh of the bundled DB-IP lite country database. Before this was opened the new file passed the size check, the comparison with the current file (known addresses, share of the address space with a country, number of countries, how much moved) and the test suite."
-          gh pr merge "$branch" --squash --delete-branch
+            --body "Monthly refresh of the bundled DB-IP lite country database. Before this was opened the new file passed the size check, the comparison with the current file (known addresses, share of the address space with a country, number of countries, how much moved) and the test suite. The usual checks were started on this branch by the refresh workflow. Review and merge by hand: the merge publishes :edge, and the next release brings the new database to :latest."
 
-      - name: Build and publish the image
+      # the checks a pull request would start, on its branch; they publish nothing there
+      - name: Start the pull request's checks
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BASE: ${{ github.event.repository.default_branch }}
-        run: gh workflow run docker.yml --ref "$BASE"
+          MONTH: ${{ needs.check.outputs.month }}
+        run: |
+          set -euo pipefail
+          for workflow in docker.yml e2e.yml; do
+            gh workflow run "$workflow" --ref "geoip/${MONTH}"
+          done

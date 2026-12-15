@@ -26,7 +26,7 @@ The files are named `nginx-pinhole-<version>-<arch>.spdx.json` and `.cdx.json`.
 | Image | Where its SBOMs are |
 |---|---|
 | A release (`1.2.3`) | Assets of the GitHub release |
-| A build of `master` (`latest`, `sha-<commit>`) | Artifacts of the "Test and publish image" workflow run. The version in the file name is the `sha-<commit>` tag. |
+| A build of `master` (`edge`, `sha-<commit>`) | Artifacts of the "Test and publish image" workflow run. The version in the file name is the `sha-<commit>` tag. |
 
 To download a release's SBOM:
 

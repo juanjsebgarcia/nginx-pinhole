@@ -115,14 +115,15 @@ docker pull ghcr.io/juanjsebgarcia/nginx-pinhole:latest
 
 | Tag | Follows |
 |---|---|
-| `latest` | The `master` branch |
-| `sha-<commit>` | One exact build |
+| `latest` | The latest release. It moves only when a release is approved, never with a pre-release or a merge to `master`. This is what the Compose example and the Unraid template pull. |
 | `1.2.3`, `1.2`, `1` | Releases |
 | `1.2.3-rc.1` | One pre-release (also `-beta.N`, `-alpha.N`); it never moves `1.2`, `1` or `latest` |
+| `edge` | The `master` branch: every merge, unreleased. For trying what is coming, not for keeping your services behind. |
+| `sha-<commit>` | One exact build of `master` |
 
 Images are built for `amd64` and `arm64` and run as an unprivileged user (65532). Each comes with SBOMs and signed attestations: see [Verifying the image](verifying-the-image.md).
 
-The bundled GeoIP country database is refreshed from DB-IP on the 3rd of each month, and a new image is published. Pull again now and then to keep country matching accurate.
+The bundled GeoIP country database is refreshed from DB-IP each month, through a pull request that is reviewed by hand; it reaches `edge` when that is merged and `latest` with the next release. Pull again after a release to keep country matching accurate.
 
 ## Reaching the admin panel
 
