@@ -334,11 +334,14 @@ export const ko: Messages = {
     'invites.none': '초대가 없습니다.',
     'invites.badge.pending': '대기 중',
     'invites.badge.active': '사용 중',
+    'invites.badge.loggedout': '로그아웃됨',
     'invites.badge.ended': '종료됨',
     'invites.badge.revoked': '폐기됨',
     'invites.badge.expired': '만료됨',
     'invites.pendingUntil': '{time}까지 대기',
     'invites.redeemedActive': '{at}에 {ip}에서 사용, 접근 종료 {ends}',
+    'invites.redeemedLoggedOut':
+        '{at}에 {ip}에서 사용; 게스트가 로그아웃했으며 {ends}까지 그 주소에서 다시 해제할 수 있음',
     'invites.redeemedEnded': '{at}에 {ip}에서 사용, 접근이 일찍 종료됨(유휴 또는 제거)',
     'invites.revokedAt': '{time}에 폐기됨',
     'invites.expiredUnused': '{time}에 만료됨, 사용된 적 없음',
@@ -494,6 +497,9 @@ export const ko: Messages = {
     'probe.address.proxy.title': '주소가 방문자가 아니라 프록시 자신이었습니다',
     'probe.address.proxy.detail':
         'X-Forwarded-For 값({ip})이 프록시 자신의 주소였습니다. "proxy_set_header X-Forwarded-For $realip_remote_addr;"를 사용하세요. 이미 그렇게 되어 있다면 프록시가 실행되는 기기에서 링크를 연 것입니다. 모바일 데이터를 쓰는 휴대폰에서 여세요.',
+    'probe.address.gateway.title': '주소가 프록시 자신의 네트워크 게이트웨이였습니다',
+    'probe.address.gateway.detail':
+        'X-Forwarded-For가 {ip}였으며, 이는 프록시가 있는 네트워크({proxy})의 게이트웨이입니다. 프록시 앞의 무언가가 방문자를 이 주소에서 넘겨주고 있습니다. 대부분 Docker의 userland 프록시로, 호스트에는 IPv6가 있고 Docker 네트워크에는 없을 때 IPv6 방문자를 이렇게 넘깁니다. 그런 방문자는 모두 이 하나의 주소를 공유하므로 한 번의 로그인으로 모두가 들어오게 됩니다. 프록시 설정 문서의 "Docker and IPv6"에 설명된 대로 Docker의 userland 프록시를 끄거나, 프록시의 네트워크에 IPv6를 주거나, 프록시를 호스트 네트워크에서 실행하세요.',
     'probe.address.private.title': '주소가 사설 주소였습니다',
     'probe.address.private.detail':
         'X-Forwarded-For 값({ip})이 인터넷상의 주소가 아닙니다. 집 네트워크에서 링크를 열었다면 모바일 데이터를 쓰는 휴대폰(Wi-Fi 끔)에서 확인을 다시 실행하세요. 밖에서 열었다면 프록시 앞의 무언가(주소를 바꿔 쓰는 공유기, Docker의 포트 포워딩, 다른 프록시 또는 CDN)가 방문자를 가리고 있습니다. 모든 방문자가 이 주소 하나를 함께 쓰게 되어 한 번의 로그인으로 모두가 허용됩니다. 방문자의 연결이 각자의 주소 그대로 프록시에 직접 도달하게 하는 것이 가장 좋습니다. 다른 프록시나 CDN을 앞에 두어야 한다면 그것만 대상으로 real_ip를 설정하고 대신 $remote_addr를 전달하세요(프록시 설정 문서의 "Behind a CDN" 참고). real_ip가 사설 주소 대역 전체를 신뢰하게 하지 마세요. 그 대역의 어떤 기기든 자기 주소를 마음대로 정할 수 있게 됩니다.',
@@ -523,6 +529,7 @@ export const ko: Messages = {
         '휴대폰에 오류 페이지가 표시되었으며, 이것이 정상입니다. 확인은 아무도 허용하지 않으며 키가 없는 방문자는 거부됩니다.',
     'problem.noForwarded': 'X-Forwarded-For 없음',
     'problem.proxyOwn': 'X-Forwarded-For가 프록시 자신의 주소였음',
+    'problem.gateway': 'X-Forwarded-For가 프록시 자신의 네트워크 게이트웨이였음',
     'problem.noUri': 'X-Original-URI 없음',
 
     // ---- status ----

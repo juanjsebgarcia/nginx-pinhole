@@ -120,6 +120,11 @@ export const MIGRATIONS: readonly Migration[] = [
             ) WITHOUT ROWID;
         `);
     },
+    // When the guest of an invite logged out: such an invite can be released
+    // again from its address until its access ends (docs/invites.md).
+    (db) => {
+        db.exec('ALTER TABLE invites ADD COLUMN logged_out_at INTEGER;');
+    },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

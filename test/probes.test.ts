@@ -520,7 +520,7 @@ test('the probe is not a wrong secret: no count towards the lockout, no alert, n
     await visit(R, '/verify', IPV4_US, `/?${MUM_KEY}`).expect(200);
 });
 
-test('a token that is not live is a wrong key like any other', async (t) => {
+test('a token that is not live is a plain visit: an app-style query is never a wrong key', async (t) => {
     const clock = { now: Date.now() };
     const { alerts, calls } = spyAlerts();
     const R = await startApp(t, { policy: policy(), alerts, now: () => clock.now });
@@ -528,22 +528,22 @@ test('a token that is not live is a wrong key like any other', async (t) => {
     clock.now += PROBE_TTL_MS;
     // unknown
     await visit(R, '/verify', IPV4_US, `/?pinhole-probe=${'A'.repeat(43)}`).expect(403);
-    assert.equal(calls.filter((call) => call.startsWith('failure')).length, 1);
     // expired
     for (let i = 0; i < 9; i++) await visit(R, '/verify', IPV4_US, uri).expect(403);
-    assert.equal(calls.filter((call) => call.startsWith('failure')).length, 10);
+    // `name=value` is how an app's own queries look, never a key (lib/login_attempt.ts)
+    assert.equal(calls.filter((call) => call.startsWith('failure')).length, 0);
     const page = await sitePage(R, 'default');
     assert.match(page, /data-probe="expired"/);
     assert.deepEqual(checksOf(page), { reached: 'fail' });
-    // ten wrong guesses: the address is locked out, even with the right key
-    await visit(R, '/verify', IPV4_US, `/?${MUM_KEY}`).expect(403);
+    // so the address is not locked out
+    await visit(R, '/verify', IPV4_US, `/?${MUM_KEY}`).expect(200);
     // a replaced link is dead too
     const first = await startCheck(R, 'films');
     const second = await startCheck(R, 'films');
     assert.notEqual(first.token, second.token);
     await visit(R, '/verify?films', IPV4_ONE, first.uri).expect(403);
     assert.match(await sitePage(R, 'films'), /data-probe="waiting"/);
-    assert.ok(calls.some((call) => call.startsWith(`failure ["${IPV4_ONE}"`)));
+    assert.ok(!calls.some((call) => call.startsWith('failure')));
 });
 
 const tempDir = (t: TestContext): string => {
@@ -757,7 +757,7 @@ test('starting a check: POST with the token, for a site that exists, and at most
     await post({ token, site: 'site5' }).expect(303);
 });
 
-test('without admin pages there is no checker: the parameter is an ordinary wrong key', async (t) => {
+test('without admin pages there is no checker: the parameter is a plain visit', async (t) => {
     const { createApp } = await import('../lib/app.ts');
     const app = createApp('crit', policy());
     await new Promise<void>((resolve) => app.server.listen(0, '127.0.0.1', resolve));
@@ -770,8 +770,8 @@ test('without admin pages there is no checker: the parameter is an ordinary wron
     const { clientFor } = await import('./helpers.ts');
     const R = clientFor(address.port);
     for (let i = 0; i < 10; i++) await visit(R, '/verify', IPV4_US, `/?pinhole-probe=${'A'.repeat(43)}`).expect(403);
-    await visit(R, '/verify', IPV4_US, `/?${MUM_KEY}`).expect(403);
-    await visit(R, '/verify', IPV4_ONE, `/?${MUM_KEY}`).expect(200);
+    // not counted, so not locked out
+    await visit(R, '/verify', IPV4_US, `/?${MUM_KEY}`).expect(200);
 });
 
 test('checklist: real_ip settings that change the address are a warning that names both', () => {

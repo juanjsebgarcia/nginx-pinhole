@@ -347,11 +347,14 @@ export const nl: Messages = {
     'invites.none': 'Geen uitnodigingen.',
     'invites.badge.pending': 'Openstaand',
     'invites.badge.active': 'In gebruik',
+    'invites.badge.loggedout': 'Afgemeld',
     'invites.badge.ended': 'Beëindigd',
     'invites.badge.revoked': 'Ingetrokken',
     'invites.badge.expired': 'Verlopen',
     'invites.pendingUntil': 'openstaand tot {time}',
     'invites.redeemedActive': 'ingewisseld door {ip}, {at}; toegang eindigt {ends}',
+    'invites.redeemedLoggedOut':
+        'ingewisseld door {ip}, {at}; de gast heeft zich afgemeld en kan de uitnodiging tot {ends} opnieuw vrijgeven vanaf dat adres',
     'invites.redeemedEnded': 'ingewisseld door {ip}, {at}; toegang voortijdig beëindigd (inactief of verwijderd)',
     'invites.revokedAt': 'ingetrokken: {time}',
     'invites.expiredUnused': 'verlopen: {time}, nooit gebruikt',
@@ -517,6 +520,9 @@ export const nl: Messages = {
     'probe.address.proxy.title': 'Het adres was de proxy zelf, geen bezoeker',
     'probe.address.proxy.detail':
         'X-Forwarded-For was {ip}, het eigen adres van je proxy: gebruik "proxy_set_header X-Forwarded-For $realip_remote_addr;". Staat dat er al, dan is de link geopend op de machine waarop de proxy draait: open hem in plaats daarvan op een telefoon met mobiele data.',
+    'probe.address.gateway.title': 'Het adres was de gateway van het eigen netwerk van de proxy',
+    'probe.address.gateway.detail':
+        'X-Forwarded-For was {ip}, de gateway van het netwerk waarop de proxy draait ({proxy}). Iets vóór de proxy geeft de bezoekers door vanaf dat adres: meestal de userland-proxy van Docker, die dat doet met IPv6-bezoekers als de host IPv6 heeft en de netwerken van Docker niet. Al zulke bezoekers delen dit ene adres, dus één aanmelding laat ze allemaal binnen. Zet de userland-proxy van Docker uit, geef het netwerk van de proxy IPv6, of draai de proxy op het netwerk van de host, zoals "Docker and IPv6" in de documentatie over het instellen van de proxy beschrijft.',
     'probe.address.private.title': 'Het adres was een privéadres',
     'probe.address.private.detail':
         'X-Forwarded-For was {ip}, en dat is geen adres op internet. Is de link vanuit het thuisnetwerk geopend, voer de controle dan opnieuw uit vanaf een telefoon met mobiele data (Wi-Fi uit). Is hij van buitenaf geopend, dan verbergt iets vóór de proxy (een router die adressen herschrijft, de port forwarding van Docker, een andere proxy of een CDN) de bezoekers: ze zouden allemaal dit ene adres delen, en één aanmelding zou hen allemaal toelaten. Het beste is dat de verbindingen van bezoekers de proxy rechtstreeks bereiken, met hun eigen adressen. Moet er een andere proxy of een CDN vóór blijven, stel real_ip dan alleen daarvoor in en geef in plaats daarvan $remote_addr door, zoals "Behind a CDN" in de documentatie over de proxy-instelling beschrijft. Laat real_ip nooit een heel privébereik vertrouwen: elk apparaat daarin zou dan zijn eigen adres kunnen kiezen.',
@@ -548,6 +554,7 @@ export const nl: Messages = {
         'De telefoon zag een foutpagina, en dat klopt: de controle laat niemand toe, en een bezoeker zonder sleutel wordt geweigerd.',
     'problem.noForwarded': 'geen X-Forwarded-For',
     'problem.proxyOwn': 'X-Forwarded-For was het eigen adres van de proxy',
+    'problem.gateway': 'X-Forwarded-For was de gateway van het netwerk van de proxy',
     'problem.noUri': 'geen X-Original-URI',
 
     // ---- status ----

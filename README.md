@@ -98,6 +98,8 @@ location = /__auth {
   proxy_set_header X-Forwarded-For $realip_remote_addr;
   # only read by Check setup, to warn when real_ip changes the address
   proxy_set_header X-Pinhole-Remote-Addr $remote_addr;
+  # each answer is about one visitor: never cached, even when the server caches
+  proxy_cache off;
 
   # if Nginx Pinhole is down or stuck, refuse after seconds, not after nginx's 60
   proxy_connect_timeout 5s;
@@ -116,6 +118,7 @@ location = /__pinhole_release {
   proxy_set_header Content-Length "";
   proxy_set_header X-Original-URI $request_uri;
   proxy_set_header X-Forwarded-For $realip_remote_addr;
+  proxy_cache off;
   proxy_pass http://nginx-pinhole:3000/release?jellyfin;
 }
 ```

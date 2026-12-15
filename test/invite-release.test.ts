@@ -84,7 +84,7 @@ test('opening an invite link shows the Release page and uses nothing; the page i
         assert.equal(seen.headers['content-type'], 'text/html; charset=utf-8');
         assert.equal(seen.headers['x-content-type-options'], 'nosniff');
         assert.equal(seen.headers['referrer-policy'], 'no-referrer');
-        assert.equal(seen.headers['cache-control'], 'no-store');
+        assert.equal(seen.headers['cache-control'], 'no-store, private');
         const csp = String(seen.headers['content-security-policy']);
         const nonce = /style-src 'nonce-([\w-]+)'/.exec(csp)?.[1];
         assert.ok(nonce, csp);
@@ -129,6 +129,44 @@ test('pressing Release uses the invite: through nginx the answer is 401 and /rel
     assert.ok(!elsewhere.text.includes('<form'));
 });
 
+test('after a logout the guest gets the Release page again, from the same address only', async (t) => {
+    const { ask, keyless, release, sent, settle } = await rig(t);
+    await ask(IPV4_ONE, { method: 'POST' }).expect(401);
+    await keyless(IPV4_ONE).expect(200);
+    // a ?LOGOUT that another site asks for changes nothing
+    const image = {
+        ...NAVIGATION,
+        'sec-fetch-site': 'cross-site',
+        'sec-fetch-dest': 'image',
+        'sec-fetch-mode': 'no-cors',
+    };
+    await ask(IPV4_ONE, { method: 'GET', uri: '/?LOGOUT', headers: image }).expect(200);
+    const link = { ...NAVIGATION, 'sec-fetch-site': 'cross-site' };
+    await ask(IPV4_ONE, { method: 'GET', uri: '/?LOGOUT', headers: link }).expect(200);
+    await keyless(IPV4_ONE).expect(200);
+    // opened directly, it logs out
+    await ask(IPV4_ONE, {
+        method: 'GET',
+        uri: '/?LOGOUT',
+        headers: { ...NAVIGATION, 'sec-fetch-site': 'none' },
+    }).expect(403);
+    await keyless(IPV4_ONE).expect(403);
+    // the link shows the Release page again, through /verify and through /release
+    const again = await ask(IPV4_ONE, { method: 'GET' }).expect(401);
+    assert.match(again.text, /<button type="submit">Release<\/button>/);
+    assert.match((await release(IPV4_ONE).expect(401)).text, /<button type="submit">Release<\/button>/);
+    await keyless(IPV4_ONE).expect(403);
+    // from another address it is refused, as any bound invite is
+    await ask(IPV4_TWO, { method: 'GET' }).expect(403);
+    await release(IPV4_TWO).expect(403);
+    // pressing Release lets the address back in and leads on to the service
+    await ask(IPV4_ONE, { method: 'POST' }).expect(401, '');
+    await keyless(IPV4_ONE).expect(200);
+    assert.equal((await release(IPV4_ONE).expect(303)).headers.location, '/');
+    await settle();
+    assert.equal(sent.filter((alert) => alert['event'] === 'invite_redeemed').length, 2);
+});
+
 test('forward auth that hands the answer on (Caddy, Traefik) gets the redirect itself, to the path the link was opened at', async (t) => {
     const { token, ask, keyless } = await rig(t);
     const page = await ask(IPV4_ONE, { method: 'GET', via: 'x-forwarded-method', uri: `/web/?${token}` }).expect(401);
@@ -149,15 +187,20 @@ test('a prefetch, a link preview or a scanner never uses the invite', async (t) 
         { ...NAVIGATION, 'sec-purpose': 'prefetch;prerender' },
         { ...NAVIGATION, purpose: 'prefetch' },
         { ...NAVIGATION, 'x-moz': 'prefetch' },
-        { ...NAVIGATION, 'sec-fetch-dest': 'image', 'sec-fetch-mode': 'no-cors' },
     ];
     for (const headers of tries) {
         await ask(IPV4_ONE, { method: 'GET', headers }).expect(401);
         await keyless(IPV4_ONE).expect(403);
     }
-    // a POST that the browser marks as a prefetch, or as not a page, is no press of the button
+    // a POST that the browser marks as a prefetch is no press of the button
     for (const headers of tries.slice(5)) {
         await ask(IPV4_ONE, { method: 'POST', headers }).expect(401);
+        await keyless(IPV4_ONE).expect(403);
+    }
+    // one that does not open a page (an image, a fetch()) is not even read as a link
+    for (const method of ['GET', 'POST']) {
+        const headers = { ...NAVIGATION, 'sec-fetch-dest': 'image', 'sec-fetch-mode': 'no-cors' };
+        await ask(IPV4_ONE, { method, headers }).expect(403);
         await keyless(IPV4_ONE).expect(403);
     }
     // a person pressing the button in an app's own browser, which names the app, is let in
@@ -236,7 +279,7 @@ test('a HEAD of an invite link gets the answer a GET gets, without a body, and l
     assert.equal(pending.status, 401);
     assert.equal(pending.text, '');
     assert.match(pending.headers['content-type'] ?? '', /^text\/html/);
-    assert.equal(pending.headers['cache-control'], 'no-store');
+    assert.equal(pending.headers['cache-control'], 'no-store, private');
     assert.equal(unknown.status, 403);
     assert.equal(unknown.text, '');
     assert.ok(!lines.some((line) => line.includes('Unsupported method')), 'the HEAD was refused');

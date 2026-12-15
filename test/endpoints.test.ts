@@ -23,6 +23,22 @@ test('random path gets 404', async (t) => {
     await R.get('/' + (Math.random() + 1).toString(36).substring(7)).expect(404, 'NOT FOUND');
 });
 
+test('every answer of /verify and /release says it must not be cached', async (t) => {
+    const R = await startApp(t);
+    const verify = (uri: string, ip = '1.2.3.4') =>
+        R.get('/verify').set('x-nipw-key', 'GoodKey1').set('x-original-uri', uri).set('x-forwarded-for', ip);
+    const answers = [
+        await verify('/?GoodKey1').expect(200),
+        await verify('/page').expect(200),
+        await verify('/page', '5.6.7.8').expect(403),
+        await R.get('/verify').expect(403),
+        await R.get('/release').expect(403),
+        await R.post('/verify').expect(405),
+        await send({ port: R.port, path: '//', timeout: 2000 }),
+    ];
+    for (const answer of answers) assert.equal(answer.headers['cache-control'], 'no-store, private', answer.text);
+});
+
 test('POST method gets 405', async (t) => {
     const R = await startApp(t);
     await R.post('/').expect(405, 'METHOD NOT ALLOWED');

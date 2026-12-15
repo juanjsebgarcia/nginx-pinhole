@@ -1410,6 +1410,7 @@ table.visitors .who-name {
 }
 
 .st-pending,
+.st-loggedout,
 .sv-notice {
     background: var(--surface-2);
 }

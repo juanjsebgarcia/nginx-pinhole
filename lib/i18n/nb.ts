@@ -343,11 +343,14 @@ export const nb: Messages = {
     'invites.none': 'Ingen invitasjoner.',
     'invites.badge.pending': 'Venter',
     'invites.badge.active': 'I bruk',
+    'invites.badge.loggedout': 'Logget ut',
     'invites.badge.ended': 'Avsluttet',
     'invites.badge.revoked': 'Tilbakekalt',
     'invites.badge.expired': 'Utløpt',
     'invites.pendingUntil': 'venter til {time}',
     'invites.redeemedActive': 'innløst av {ip} {at}, tilgangen avsluttes {ends}',
+    'invites.redeemedLoggedOut':
+        'innløst av {ip} {at}; gjesten logget ut og kan frigi den igjen fra den adressen til {ends}',
     'invites.redeemedEnded': 'innløst av {ip} {at}, tilgangen ble avsluttet tidlig (inaktiv eller fjernet)',
     'invites.revokedAt': 'tilbakekalt {time}',
     'invites.expiredUnused': 'utløp {time}, aldri brukt',
@@ -514,6 +517,9 @@ export const nb: Messages = {
     'probe.address.proxy.title': 'Adressen var proxyen selv, ikke en besøkende',
     'probe.address.proxy.detail':
         'X-Forwarded-For var {ip}, som er proxyens egen adresse: bruk "proxy_set_header X-Forwarded-For $realip_remote_addr;". Hvis det allerede står der, ble lenken åpnet fra maskinen proxyen kjører på: åpne den fra en telefon på mobildata i stedet.',
+    'probe.address.gateway.title': 'Adressen var gatewayen til proxyens eget nettverk',
+    'probe.address.gateway.detail':
+        'X-Forwarded-For var {ip}, gatewayen til nettverket proxyen er på ({proxy}). Noe foran proxyen sender de besøkende videre fra den adressen: oftest Dockers userland-proxy, som gjør det for IPv6-besøkende når verten har IPv6 og Dockers nettverk ikke har det. Alle slike besøkende deler denne ene adressen, så én innlogging slipper inn alle. Slå av Dockers userland-proxy, gi proxyens nettverk IPv6, eller kjør proxyen på vertens nettverk, slik "Docker and IPv6" i dokumentasjonen for proxyoppsettet beskriver.',
     'probe.address.private.title': 'Adressen var privat',
     'probe.address.private.detail':
         'X-Forwarded-For var {ip}, som ikke er en adresse på internett. Hvis lenken ble åpnet fra hjemmenettverket, kjører du sjekken på nytt fra en telefon på mobildata (Wi-Fi av). Hvis den ble åpnet utenfra, er det noe foran proxyen (en ruter som skriver om adresser, portvideresendingen i Docker, en annen proxy eller et CDN) som skjuler de besøkende: alle ville delt denne ene adressen, og én innlogging ville sluppet inn alle sammen. Best er det å la de besøkendes tilkoblinger nå proxyen direkte, med sine egne adresser. Hvis en annen proxy eller et CDN må bli stående foran, setter du opp real_ip for den alene og sender $remote_addr i stedet, slik "Behind a CDN" i dokumentasjonen om proxyoppsett beskriver. La aldri real_ip stole på et helt privat adresseområde: hvilken som helst enhet i det kunne da velge sin egen adresse.',
@@ -545,6 +551,7 @@ export const nb: Messages = {
         'Telefonen så en feilside, og det er riktig: sjekken slipper ingen inn, og en besøkende uten nøkkel avvises.',
     'problem.noForwarded': 'ingen X-Forwarded-For',
     'problem.proxyOwn': 'X-Forwarded-For var proxyens egen adresse',
+    'problem.gateway': 'X-Forwarded-For var gatewayen til proxyens eget nettverk',
     'problem.noUri': 'ingen X-Original-URI',
 
     // ---- status ----

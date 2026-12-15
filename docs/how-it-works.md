@@ -8,7 +8,7 @@ A link is the public address of the protected service, then `/?`, then a secret.
 |---|---|
 | `https://media.example.com/?KEY` | Admits your current public IP address. `KEY` is one of the service's `keys`. |
 | `https://media.example.com/?KEY:123456` | The same, with a one-time code, for services with `totp`. The code is needed only when logging in. |
-| `https://media.example.com/?LOGOUT` | Removes your current IP address. |
+| `https://media.example.com/?LOGOUT` | Removes your current IP address. Open it directly (a bookmark, the address bar, a link in an app) or from a page of your own domain; asked for by another site it is ignored (see [Ending access](#ending-access)). |
 | `https://media.example.com/?<invite token>` | Opens an [invite](invites.md). |
 
 Every device behind the same public IP address has access once one of them logs in. That is what makes a TV or a cast device work. On a shared network, such as a rental's Wi-Fi or mobile data, that includes other people's devices. They would still need the service's address and its own login, and the entry closes itself when its timeout runs out. The TV's app is given the plain address, without the key.
@@ -68,8 +68,21 @@ These are logged once each, at `warn`. A household mistyping a key does not come
 
 What is never counted or refused for this reason:
 
-- Requests with no key or code in the URL.
+- Requests with no key or code in the URL, and requests whose query is not an attempt to log in (next section).
 - Devices that are already admitted. A TV that is let in keeps working while someone else on the network guesses.
+
+### What counts as a wrong key
+
+Apps send queries of their own all the time (`/Items?SortBy=Name&Limit=50`), and a household whose access has timed out sends many of them before anyone opens a link again. Those are not login attempts. Pinhole reads the query as a key, a code or an invite token only when both of these hold:
+
+- **The query looks like `KEY` or `KEY:CODE`.** At most one `:`; no `=` and no `&`, the separators of an app's `name=value&name=value` (unless a key of the service has that character itself); and the part before the `:` is empty (a code alone) or at least as long as the shortest key of the service, up to 16 characters. Invite tokens are 43 characters, so they always qualify.
+- **The request opens a page.** Browsers say what a request is for in `Sec-Fetch-Mode` and `Sec-Fetch-Dest`. A followed link, a typed address or a submitted form is a navigation to a document; an image, a script, a frame or a `fetch()` is not. A client that sends neither header (an older browser, a TV or phone app, `curl`) counts as opening a page.
+
+Any other request is judged as a plain visit, exactly as if it had no query: an admitted address is let in, any other is refused. Nothing in its query is compared with the keys or invites, and nothing is counted, so it can neither log anyone in nor lock anyone out. That is also why this is safe: every request that could match a key is counted when it does not.
+
+A key or invite link opened from another site, such as a link in webmail or a chat app, is a navigation like any other and works. It also counts when it is wrong: whatever the headers say, a guess that is looked at is a guess that is counted.
+
+A code without a key (`?:123456`) counts as an attempt too.
 
 One side effect on a shared network: in a holiday let, another guest who guesses wrongly 10 times stops anyone there from logging in for 10 minutes. People already admitted are not affected. During an attack from many addresses, a login may need a second try.
 
@@ -82,10 +95,11 @@ The first rule that applies decides.
 3. `geoAllow` is set and the IP is public and not from one of those countries, or its country is unknown: **refused**.
 4. `geoDeny` is set and the IP is public and from one of those countries: **refused**.
 5. The service has no keys: **allowed**, unless `totp` is set and the code in the URL is wrong or missing, or the address is locked out as in rule 8.
-6. The key in the URL is `LOGOUT`: the IP is removed and **refused**.
+6. The key in the URL is `LOGOUT` and the visitor opened it directly or from the service's own domain: the IP is removed and **refused**. Asked for by another site, or not as a page, it is ignored and the request goes on as a plain visit.
+   From here on, a query that is not an attempt to log in ([What counts as a wrong key](#what-counts-as-a-wrong-key)) is treated as no query at all.
 7. The IP is on the list, has not timed out, and the key it logged in with has not expired: **allowed**.
 8. The URL carries a key or code and the IP has made 10 wrong attempts in the last 10 minutes: **refused**, even when what it carries is right.
-9. The key in the URL is a pending [invite](invites.md) of the service: the IP is added and **allowed**, with no one-time code and no key isolation. A redeemed invite opened from another IP is **refused**.
+9. The key in the URL is a pending [invite](invites.md) of the service, or one whose guest logged out, opened from the address it is bound to: the IP is added and **allowed** once **Release** is pressed, with no one-time code and no key isolation. A redeemed invite opened from another IP is **refused**.
 10. `totp` is set and the code in the URL is wrong or missing: **refused**.
 11. The key in the URL is not one of the service's keys, or has expired: **refused**.
 12. `keyIsolation` is on and another IP is using that key: **refused**.
@@ -105,7 +119,9 @@ Access ends when the fixed or the sliding timeout runs out, with `?LOGOUT`, with
 
 A request that is already running carries on. The proxy asks Pinhole once per request, when it starts, so a video already playing as a single download, an app's live connection (a WebSocket) or another long stream continues until it ends or the device disconnects. How to cut those at once: [WebSockets and long streams](proxy-setup.md#websockets-and-long-streams).
 
-`?LOGOUT` needs no key, so any web page that a person on the admitted network opens can make their browser fetch it, and so end that network's access. It lets nobody in; whoever was admitted opens the link again.
+`?LOGOUT` needs no key, so Pinhole only honours it when the visitor opens it as a page, directly (a bookmark, the address bar, a link in an app) or from a page of the service's own domain, such as a dashboard on another subdomain. Browsers say where a request comes from in `Sec-Fetch-Site`. A `?LOGOUT` that another site asks for, with an image, a script or a link, is ignored, as is one that is not opened as a page: otherwise any web page a person on the admitted network opens could end that network's access, as often as it liked. A client that sends no `Sec-Fetch-*` headers is taken at its word.
+
+A guest let in by an [invite](invites.md) who logs out has not used the invite up: opening the link again from the same address shows the **Release** button, until the invite's access ends.
 
 ## Where keys end up
 

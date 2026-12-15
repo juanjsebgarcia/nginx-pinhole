@@ -168,6 +168,12 @@ const statusText = (i: I18n, invite: Invite, status: ReturnType<typeof inviteSta
                 at: time(invite.redeemedAt),
                 ends: time(invite.accessEndsAt),
             });
+        case 'loggedout':
+            return t('invites.redeemedLoggedOut', {
+                ip,
+                at: time(invite.redeemedAt),
+                ends: time(invite.accessEndsAt),
+            });
         case 'ended':
             return t('invites.redeemedEnded', { ip, at: time(invite.redeemedAt) });
         case 'revoked':

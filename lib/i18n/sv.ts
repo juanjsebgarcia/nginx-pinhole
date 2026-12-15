@@ -342,11 +342,14 @@ export const sv: Messages = {
     'invites.none': 'Inga inbjudningar.',
     'invites.badge.pending': 'Väntar',
     'invites.badge.active': 'Används',
+    'invites.badge.loggedout': 'Utloggad',
     'invites.badge.ended': 'Avslutad',
     'invites.badge.revoked': 'Återkallad',
     'invites.badge.expired': 'Utgången',
     'invites.pendingUntil': 'väntar till {time}',
     'invites.redeemedActive': 'öppnad {at} av {ip}, åtkomsten upphör {ends}',
+    'invites.redeemedLoggedOut':
+        'öppnad {at} av {ip}; gästen loggade ut och kan släppa den igen från den adressen fram till {ends}',
     'invites.redeemedEnded': 'öppnad {at} av {ip}, åtkomsten upphörde i förtid (inaktiv eller borttagen)',
     'invites.revokedAt': 'återkallad {time}',
     'invites.expiredUnused': 'gick ut {time}, användes aldrig',
@@ -514,6 +517,9 @@ export const sv: Messages = {
     'probe.address.proxy.title': 'Adressen var proxyn själv, inte en besökare',
     'probe.address.proxy.detail':
         'X-Forwarded-For var {ip}, som är proxyns egen adress: använd "proxy_set_header X-Forwarded-For $realip_remote_addr;". Om det redan står så öppnades länken från den maskin som proxyn körs på: öppna den i stället från en telefon med mobildata.',
+    'probe.address.gateway.title': 'Adressen var gatewayen för proxyns eget nätverk',
+    'probe.address.gateway.detail':
+        'X-Forwarded-For var {ip}, gatewayen för nätverket som proxyn finns på ({proxy}). Något framför proxyn skickar vidare besökarna från den adressen: oftast Dockers userland-proxy, som gör så med IPv6-besökare när värden har IPv6 men Dockers nätverk inte har det. Alla sådana besökare delar denna enda adress, så en inloggning släpper in alla. Stäng av Dockers userland-proxy, ge proxyns nätverk IPv6 eller kör proxyn i värdens nätverk, som "Docker and IPv6" i dokumentationen om proxyinställning beskriver.',
     'probe.address.private.title': 'Adressen var privat',
     'probe.address.private.detail':
         'X-Forwarded-For var {ip}, som inte är en adress på internet. Om länken öppnades från hemnätverket, kör kontrollen igen från en telefon med mobildata (Wi-Fi avstängt). Om den öppnades utifrån döljer något framför proxyn (en router som skriver om adresser, portvidarebefordran i Docker, en annan proxy eller ett CDN) besökarna: de skulle alla dela den här enda adressen, och en inloggning skulle släppa in dem alla. Bäst är att besökarnas anslutningar når proxyn direkt, med deras egna adresser. Om en annan proxy eller ett CDN måste stå kvar framför, ställ in real_ip för den enbart och skicka $remote_addr i stället, som "Behind a CDN" i dokumentationen om proxyinställning beskriver. Låt aldrig real_ip lita på ett helt privat adressintervall: vilken enhet som helst i det kunde då välja sin egen adress.',
@@ -545,6 +551,7 @@ export const sv: Messages = {
         'Telefonen såg en felsida, vilket är rätt: kontrollen släpper inte in någon, och en besökare utan nyckel nekas.',
     'problem.noForwarded': 'ingen X-Forwarded-For',
     'problem.proxyOwn': 'X-Forwarded-For var proxyns egen adress',
+    'problem.gateway': 'X-Forwarded-For var gatewayen för proxyns eget nätverk',
     'problem.noUri': 'ingen X-Original-URI',
 
     // ---- status ----

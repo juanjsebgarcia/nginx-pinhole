@@ -117,6 +117,8 @@ location = /__auth {
   proxy_set_header X-Forwarded-For $realip_remote_addr;
   # only read by Check setup, to warn when real_ip changes the address
   proxy_set_header X-Pinhole-Remote-Addr $remote_addr;
+  # each answer is about one visitor: never cached, even when the server caches
+  proxy_cache off;
 
   # if Nginx Pinhole is down or stuck, refuse after seconds, not after nginx's 60
   proxy_connect_timeout 5s;
@@ -135,6 +137,7 @@ location = /__pinhole_release {
   proxy_set_header Content-Length "";
   proxy_set_header X-Original-URI $request_uri;
   proxy_set_header X-Forwarded-For $realip_remote_addr;
+  proxy_cache off;
   proxy_pass ${upstream}${releasePath};
 }`;
 };
@@ -153,8 +156,12 @@ export const caddySnippet = (site: string, upstream: string, verifyPath = `/veri
   uri ${verifyPath}
   method GET
   header_up X-Forwarded-For {http.request.remote.host}
-  header_up X-Original-URI {http.request.uri}
+  # the address as the visitor sent it, before any rewrite or handle_path
+  header_up X-Original-URI {http.request.orig_uri}
   header_up Content-Length ""
+  # forward auth passes on the visitor's own headers: these are not theirs to send
+  header_up -X-Original-Method
+  header_up -X-Pinhole-Remote-Addr
 
   # if Nginx Pinhole is stuck, refuse after seconds (Caddy already gives up connecting after 3s)
   transport http {

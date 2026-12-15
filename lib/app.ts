@@ -42,6 +42,7 @@ import { DEFAULT_LOCALE } from './i18n.ts';
 import type { Locale } from './i18n.ts';
 import { History } from './history.ts';
 import { verifyAddWhitelist } from '../middleware/verify_add_whitelist.ts';
+import { verifyAttempt } from '../middleware/verify_attempt.ts';
 import { verifyCheckWhitelist } from '../middleware/verify_check_whitelist.ts';
 import { verifyExclusions } from '../middleware/verify_exclusions.ts';
 import { verifyForwardedIP } from '../middleware/verify_forwarded_ip.ts';
@@ -66,6 +67,7 @@ import type { TrafficCounter } from './traffic.ts';
 import type { PolicyProvider } from './policy.ts';
 import { ProbeStore } from './probes.ts';
 import { DEFAULT_PROXY_FACTS } from './snippets.ts';
+import { NO_STORE } from './invite_release.ts';
 import type { ProxyFacts } from './snippets.ts';
 import { Router } from './router.ts';
 import { InviteStore } from './invites.ts';
@@ -97,6 +99,13 @@ export const ADMIN_HEADERS: Readonly<Record<string, string>> = {
     'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
     'Referrer-Policy': 'no-referrer',
     'Cache-Control': 'no-store',
+};
+
+// Every answer of /verify and /release starts with these. An answer is about
+// one visitor at one moment: a cache in the proxy (an inherited proxy_cache)
+// or anywhere else that kept a 200 would hand it to the next visitor.
+export const VERIFY_HEADERS: Readonly<Record<string, string>> = {
+    'Cache-Control': NO_STORE,
 };
 
 // The verify app, with the admin app (when there is one) attached.
@@ -193,6 +202,7 @@ export const createApp = (
                 forwardedIP: '',
                 originalURI: '',
                 storeName: '',
+                queryText: '',
                 visitorKey: '',
                 visitorTOTP: '',
                 ipCountryCode: '',
@@ -241,7 +251,9 @@ export const createApp = (
     };
 
     // ---- the verify app: what the reverse proxy talks to ----
-    const app: App = Object.assign(new Router<AppResponse>(routerOptions), { persistence });
+    const app: App = Object.assign(new Router<AppResponse>({ ...routerOptions, headers: VERIFY_HEADERS }), {
+        persistence,
+    });
     addCommonHandlers(app);
     // nginx's error_page keeps a HEAD a HEAD on its way to /release, so a HEAD of
     // an invite link must get the same answer there as a GET, not a 405
@@ -297,14 +309,17 @@ export const createApp = (
         // only records what the proxy sent; see the file for what it must never do
         ...(probes ? [verifyProbe(now, probes, policyProvider, countryOf)] : []),
         verifyProxyHeaders,
-        verifyForwardedIP,
+        verifyForwardedIP(now),
         verifyGetPolicy(policyProvider),
 
         verifyExclusions(parseRange),
         verifyGeoIP(countryOf),
 
         verifySelectWhitelist,
-        verifyLogout,
+        verifyLogout(now, invites),
+        // a query that is not an attempt to log in is judged as a plain visit
+        // from here on: never compared with the keys, never counted
+        verifyAttempt,
         verifyCheckWhitelist(now),
         // after the whitelist check, so that only attempts to log in can be
         // refused: addresses already let in, and visits that present nothing, pass

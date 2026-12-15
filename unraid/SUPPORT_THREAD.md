@@ -92,6 +92,7 @@ Both are described in the project documentation (`docs/alerts.md` and `docs/traf
 - **`Cannot read CONFIG_FILE`:** the file is not at `/mnt/user/appdata/nginx-pinhole/config/pinhole.json`, or is not readable by `nobody:users`.
 - **NPM shows the proxy host as offline after pasting the snippet:** nginx could not find `nginx-pinhole`. The two containers are not on the same custom network, or the container has another name.
 - **Everyone gets a 403, the key too:** use Check setup. Most often the snippet is on the wrong proxy host or names the wrong service.
+- **Check setup says "the gateway of the proxy's own network", or the log warns about it:** NPM does not see the visitors' own addresses. Most often NPM is in Bridge mode on a server with IPv6, and Docker passes every IPv6 visitor on from the bridge's gateway (`172.17.0.1` or similar), so one login would let all of them in. Give Docker IPv6 as well, or put NPM on a custom network with an address of its own; see "Docker and IPv6" in the proxy setup documentation.
 - **Everyone gets an error after updating or recreating the container:** NPM looked up `nginx-pinhole` when it started and may still use the old address. Restart NPM after Pinhole gets a new address.
 
 ## Where to ask

@@ -318,11 +318,13 @@ export const zhHant: Messages = {
     'invites.none': '沒有邀請。',
     'invites.badge.pending': '待使用',
     'invites.badge.active': '使用中',
+    'invites.badge.loggedout': '已登出',
     'invites.badge.ended': '已結束',
     'invites.badge.revoked': '已撤銷',
     'invites.badge.expired': '已過期',
     'invites.pendingUntil': '可使用至 {time}',
     'invites.redeemedActive': '{at} 由 {ip} 開啟，存取到 {ends} 結束',
+    'invites.redeemedLoggedOut': '{at} 由 {ip} 開啟；訪客已登出，在 {ends} 之前可以從該位址再次釋放',
     'invites.redeemedEnded': '{at} 由 {ip} 開啟，存取已提前結束（閒置或被移除）',
     'invites.revokedAt': '撤銷於 {time}',
     'invites.expiredUnused': '{time} 過期，從未使用',
@@ -466,6 +468,9 @@ export const zhHant: Messages = {
     'probe.address.proxy.title': '該位址是代理伺服器本身，而不是訪客',
     'probe.address.proxy.detail':
         'X-Forwarded-For 為 {ip}，這是代理伺服器自己的位址：請使用 "proxy_set_header X-Forwarded-For $realip_remote_addr;"。如果已經這樣寫了，表示連結是在執行代理伺服器的機器上開啟的：請改用使用行動數據的手機開啟。',
+    'probe.address.gateway.title': '該位址是代理伺服器所在網路的閘道',
+    'probe.address.gateway.detail':
+        'X-Forwarded-For 是 {ip}，即代理伺服器所在網路（{proxy}）的閘道。代理伺服器前面的某個元件從這個位址轉交訪客：最常見的是 Docker 的使用者空間代理，當主機有 IPv6 而 Docker 網路沒有時，它會這樣轉交 IPv6 訪客。所有這樣的訪客共用這一個位址，一次登入就會放行所有人。請依照代理伺服器設定文件中「Docker and IPv6」一節的說明，關閉 Docker 的使用者空間代理、為代理伺服器的網路啟用 IPv6，或讓代理伺服器使用主機網路執行。',
     'probe.address.private.title': '該位址是私人位址',
     'probe.address.private.detail':
         'X-Forwarded-For 為 {ip}，這不是網際網路上的位址。如果連結是在家用網路內開啟的，請用使用行動數據（關閉 Wi-Fi）的手機重新檢查。如果是從外部開啟的，表示代理伺服器前面有東西（改寫位址的路由器、Docker 的連接埠轉送、另一個代理伺服器或 CDN）隱藏了訪客：所有訪客會共用這一個位址，一人登入就會放行所有人。最好讓訪客的連線以他們自己的位址直接到達代理伺服器。如果必須在前面保留另一個代理伺服器或 CDN，請只為它設定 real_ip，並改為傳遞 $remote_addr，參見代理伺服器設定文件中的「Behind a CDN」。切勿讓 real_ip 信任整個私有位址範圍：那樣該範圍內的任何裝置都可以自選位址。',
@@ -494,6 +499,7 @@ export const zhHant: Messages = {
     'probe.answer.refused': '手機看到了錯誤頁面，這是對的：檢查不會放行任何人，沒有金鑰的訪客會被拒絕。',
     'problem.noForwarded': '缺少 X-Forwarded-For',
     'problem.proxyOwn': 'X-Forwarded-For 是代理伺服器自己的位址',
+    'problem.gateway': 'X-Forwarded-For 是代理伺服器所在網路的閘道',
     'problem.noUri': '缺少 X-Original-URI',
 
     // ---- status ----

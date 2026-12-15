@@ -82,7 +82,7 @@ const busyApp = async (t: Parameters<typeof startApp>[0], traffic?: TrafficCount
     await visit(R, '/verify', IPV4_TWO, `/?${TV_KEY}`).expect(200);
     await visit(R, '/verify', '2001:db8::7', `/?${PLAIN_KEY}`).expect(200);
     await visit(R, '/verify?films', '203.0.113.9', `/?${SOON_KEY}`).expect(200);
-    await visit(R, '/verify', '198.51.100.9', '/?wrong-key').expect(403);
+    await visit(R, '/verify', '198.51.100.9', '/?wrong-key-0000000000').expect(403);
     await visit(R, '/verify', IPV4_ONE, '/').expect(200);
     await visit(R, '/verify?open', '10.1.1.1', '/').expect(200);
     const token = await adminToken(R);
@@ -178,7 +178,7 @@ test('the activity feed lists logins, failures, invites, kicks and admin failure
         .get('/admin/')
         .set('authorization', 'Basic ' + Buffer.from('admin:wrong-password-here').toString('base64'))
         .expect(401);
-    for (let i = 0; i < 10; i++) await visit(R, '/verify', '198.51.100.50', '/?wrong-key').expect(403);
+    for (let i = 0; i < 10; i++) await visit(R, '/verify', '198.51.100.50', '/?wrong-key-0000000000').expect(403);
     const page = (await get(R, '/admin/activity').expect(200)).text;
     for (const text of [
         'logged in on default',

@@ -179,6 +179,8 @@ const inviteOfRow = (row: Row): Invite => {
     if (typeof row['bound_ip'] === 'string') invite.boundIp = row['bound_ip'];
     if (accessEndsAt !== undefined) invite.accessEndsAt = accessEndsAt;
     if (revokedAt !== undefined) invite.revokedAt = revokedAt;
+    const loggedOutAt = optional(row['logged_out_at']);
+    if (loggedOutAt !== undefined) invite.loggedOutAt = loggedOutAt;
     return invite;
 };
 
@@ -223,7 +225,9 @@ export const inviteIsSound = (invite: Invite): boolean => {
         isTime(invite.accessMs) &&
         invite.accessMs > 0 &&
         (typeof invite.idle === 'string' || (isTime(invite.idle) && invite.idle > 0)) &&
-        [invite.redeemedAt, invite.accessEndsAt, invite.revokedAt].every((at) => at === undefined || isTime(at)) &&
+        [invite.redeemedAt, invite.accessEndsAt, invite.revokedAt, invite.loggedOutAt].every(
+            (at) => at === undefined || isTime(at),
+        ) &&
         (invite.boundIp === undefined || isIP(invite.boundIp))
     );
 };
@@ -1046,13 +1050,14 @@ export class Store {
                 for (const invite of changedInvites) {
                     this.#run(
                         `INSERT INTO invites (id, token_hash, site, label, created_at, redeem_by, access_ms, idle_ms,
-                            redeemed_at, bound_ip, access_ends_at, revoked_at)
-                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            redeemed_at, bound_ip, access_ends_at, revoked_at, logged_out_at)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                          ON CONFLICT (id) DO UPDATE SET token_hash = excluded.token_hash, site = excluded.site,
                             label = excluded.label, created_at = excluded.created_at, redeem_by = excluded.redeem_by,
                             access_ms = excluded.access_ms, idle_ms = excluded.idle_ms,
                             redeemed_at = excluded.redeemed_at, bound_ip = excluded.bound_ip,
-                            access_ends_at = excluded.access_ends_at, revoked_at = excluded.revoked_at`,
+                            access_ends_at = excluded.access_ends_at, revoked_at = excluded.revoked_at,
+                            logged_out_at = excluded.logged_out_at`,
                         invite.id,
                         invite.tokenHash,
                         invite.site,
@@ -1065,6 +1070,7 @@ export class Store {
                         invite.boundIp ?? null,
                         invite.accessEndsAt ?? null,
                         invite.revokedAt ?? null,
+                        invite.loggedOutAt ?? null,
                     );
                 }
                 for (const id of gone) {

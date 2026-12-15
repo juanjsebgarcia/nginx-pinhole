@@ -4,7 +4,7 @@ import { siteOf } from './activity.ts';
 import type { CountryLookup } from './geo.ts';
 import type { I18n } from './i18n.ts';
 import { normaliseIP } from './ip.ts';
-import { isPrivateIP } from './private_ip.ts';
+import { isNetworkGateway, isPrivateIP } from './private_ip.ts';
 import { PEER_ADDRESS_HEADER } from './snippets.ts';
 import type { Clock } from './time.ts';
 
@@ -43,6 +43,9 @@ export interface Observation {
     forwarded: Forwarded;
     // X-Forwarded-For is the address the request came from: the proxy's own
     fromProxyItself: boolean;
+    // X-Forwarded-For is the gateway of the proxy's own network (Docker's
+    // userland proxy): this is the address the request came from
+    gatewayOf?: string;
     // nginx's $remote_addr, when the snippet passes it on and it is another
     // address than X-Forwarded-For: real_ip settings replace the connection's
     // address with one a request header names (lib/snippets.ts)
@@ -139,12 +142,17 @@ export const observe = (req: IncomingMessage, requested: string, deps: ObserveDe
     const realIpAddress =
         forwarded.kind === 'ip' && remoteAddr !== null && remoteAddr !== forwarded.ip ? remoteAddr : undefined;
 
+    const peer = normaliseIP(req.socket.remoteAddress);
+    const gatewayOf =
+        forwarded.kind === 'ip' && peer !== null && isNetworkGateway(forwarded.ip, peer) ? peer : undefined;
+
     const nameOk = SITE_NAME.test(requested);
     const requestedSite = nameOk ? siteOf(deps.canonicalName?.(requested) ?? requested) : null;
     return {
         at: deps.now(),
         forwarded,
-        fromProxyItself: forwarded.kind === 'ip' && forwarded.ip === normaliseIP(req.socket.remoteAddress),
+        fromProxyItself: forwarded.kind === 'ip' && forwarded.ip === peer,
+        ...(gatewayOf === undefined ? {} : { gatewayOf }),
         ...(realIpAddress === undefined ? {} : { realIpAddress }),
         hasOriginalUri: (req.headersDistinct['x-original-uri']?.[0] ?? '') !== '',
         requestedName: cut(requested),
@@ -351,6 +359,13 @@ const forwardedChecks = ({ t }: I18n, observation: Observation): Check[] => {
             title: t('probe.address.proxy.title'),
             detail: t('probe.address.proxy.detail', { ip: forwarded.ip }),
         });
+    } else if (observation.gatewayOf !== undefined) {
+        checks.push({
+            id: 'visitor-address',
+            state: 'fail',
+            title: t('probe.address.gateway.title'),
+            detail: t('probe.address.gateway.detail', { ip: forwarded.ip, proxy: observation.gatewayOf }),
+        });
     } else if (forwarded.isPrivate) {
         checks.push({
             id: 'visitor-address',
@@ -504,6 +519,7 @@ export const requestProblems = (observation: Observation, { t }: I18n): string[]
     if (forwarded.kind === 'many') problems.push(t('probe.forwarded.many.title', { count: forwarded.count }));
     if (forwarded.kind === 'invalid') problems.push(t('probe.forwarded.invalid.title'));
     if (observation.fromProxyItself) problems.push(t('problem.proxyOwn'));
+    if (observation.gatewayOf !== undefined) problems.push(t('problem.gateway'));
     if (!observation.hasOriginalUri) problems.push(t('problem.noUri'));
     return problems;
 };

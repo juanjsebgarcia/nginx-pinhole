@@ -352,12 +352,15 @@ export const enGB = {
     'invites.none': 'No invites.',
     'invites.badge.pending': 'Pending',
     'invites.badge.active': 'In use',
+    'invites.badge.loggedout': 'Logged out',
     'invites.badge.ended': 'Ended',
     'invites.badge.revoked': 'Revoked',
     'invites.badge.expired': 'Expired',
     // after the badges above; {time}, {at} and {ends} are dates with times, {ip} an address
     'invites.pendingUntil': 'pending until {time}',
     'invites.redeemedActive': 'redeemed by {ip} at {at}, access ends {ends}',
+    'invites.redeemedLoggedOut':
+        'redeemed by {ip} at {at}; the guest logged out and can release it again from that address until {ends}',
     'invites.redeemedEnded': 'redeemed by {ip} at {at}, access ended early (idle or removed)',
     'invites.revokedAt': 'revoked at {time}',
     'invites.expiredUnused': 'expired at {time}, never used',
@@ -539,6 +542,9 @@ export const enGB = {
     'probe.address.proxy.title': 'The address was the proxy itself, not a visitor',
     'probe.address.proxy.detail':
         'X-Forwarded-For was {ip}, which is your proxy\'s own address: use "proxy_set_header X-Forwarded-For $realip_remote_addr;". If it already says that, the link was opened from the machine the proxy runs on: open it from a phone on mobile data instead.',
+    'probe.address.gateway.title': "The address was the gateway of the proxy's own network",
+    'probe.address.gateway.detail':
+        "X-Forwarded-For was {ip}, the gateway of the network the proxy is on ({proxy}). Something in front of the proxy passes the visitors on from that address: most often Docker's userland proxy, which does that for IPv6 visitors when the host has IPv6 and Docker's networks do not. Every such visitor shares this one address, so one login lets all of them in. Turn off Docker's userland proxy, give the proxy's network IPv6, or run the proxy on the host's network, as \"Docker and IPv6\" in the proxy setup documentation describes.",
     'probe.address.private.title': 'The address was a private one',
     'probe.address.private.detail':
         'X-Forwarded-For was {ip}, which is not an address on the internet. If the link was opened from the home network, run the check again from a phone on mobile data (Wi-Fi off). If it was opened from outside, something in front of the proxy (a router that rewrites addresses, Docker\'s port forwarding, another proxy or a CDN) hides the visitors: they would all share this one address, and one login would let all of them in. Best, let visitors\' connections reach the proxy directly, with their own addresses. If another proxy or a CDN must stay in front, set up real_ip for it alone and pass $remote_addr instead, as "Behind a CDN" in the proxy setup documentation describes. Never let real_ip trust a whole private range: any device in it could then choose its address.',
@@ -573,6 +579,7 @@ export const enGB = {
     // what was wrong with the latest request, in a few words each
     'problem.noForwarded': 'no X-Forwarded-For',
     'problem.proxyOwn': "X-Forwarded-For was the proxy's own address",
+    'problem.gateway': "X-Forwarded-For was the gateway of the proxy's own network",
     'problem.noUri': 'no X-Original-URI',
 
     // ---- status ----
