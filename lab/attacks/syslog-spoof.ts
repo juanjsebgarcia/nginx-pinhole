@@ -7,9 +7,12 @@
 // wrong JSON shapes, and a line with an embedded newline. The product must
 // stay up, admit nobody new on the strength of a datagram, and keep serving
 // the admitted visitor; that a forged number shows on the page is expected and
-// is only a number. Runs once (it is not a stranger request through a proxy).
+// is only a number. A count no single request could add up to (over 2^40
+// bytes) is ignored, so a few of them can no longer push a total past what
+// the state database reads back and stop Nginx Pinhole starting again (S2-1).
+// Runs once (it is not a stranger request through a proxy).
 import { admittedOn, visitorTraffic } from '../lib/admin.ts';
-import { attachToBackend, detachFromBackend, pinholeAnswers } from '../lib/attack.ts';
+import { attachToBackend, detachFromBackend, pinholeAnswers, startPinhole, stopPinhole } from '../lib/attack.ts';
 import { leaked, reachedService, visit } from '../lib/devices.ts';
 import { expect, scenario } from '../lib/scenario.ts';
 import { ADDRESS, inContainer, serviceOf, waitFor } from '../lib/stack.ts';
@@ -42,6 +45,22 @@ let i = 0;
 const next = () => {
   if (i >= msgs.length) { sock.close(); return; }
   sock.send(Buffer.from(msgs[i++], 'latin1'), ${SYSLOG.port}, '${SYSLOG.host}', () => setTimeout(next, 25));
+};
+next();
+`;
+    await inContainer('attacker', ['node', '-e', script]);
+};
+
+// Sends traffic messages as nginx would, one every 25 ms.
+const sendDatagrams = async (messages: Record<string, unknown>[]): Promise<void> => {
+    const script = `
+const dgram = require('node:dgram');
+const sock = dgram.createSocket('udp4');
+const msgs = ${JSON.stringify(messages.map((m) => `<190>Dec 15 23:30:00 pinhole: ${JSON.stringify(m)}`))};
+let i = 0;
+const next = () => {
+  if (i >= msgs.length) { sock.close(); return; }
+  sock.send(Buffer.from(msgs[i++]), ${SYSLOG.port}, '${SYSLOG.host}', () => setTimeout(next, 25));
 };
 next();
 `;
@@ -88,6 +107,41 @@ export default scenario({
             expect(reachedService(admitted), `the admitted visitor was not served: ${admitted.status}`);
             const stranger = await visit('outsider', { proxy: 'npm' });
             expect(stranger.status === 403 && !leaked(stranger), `a stranger was let in: ${stranger.status}`);
+        });
+
+        await t.step('S2-1: counts past 2^40 are ignored, and Nginx Pinhole still starts after a restart', async () => {
+            const before = await visitorTraffic(SERVICE, ADDRESS.guest);
+            // two at the largest exact number, which once summed past what the
+            // database reads back; then an honest-sized one as the witness
+            const witness = 5e8;
+            await sendDatagrams([
+                { site: SERVICE, ip: ADDRESS.guest, bytes: Number.MAX_SAFE_INTEGER, up: Number.MAX_SAFE_INTEGER },
+                { site: SERVICE, ip: ADDRESS.guest, bytes: Number.MAX_SAFE_INTEGER, up: Number.MAX_SAFE_INTEGER },
+                { site: SERVICE, ip: ADDRESS.guest, bytes: 2 ** 40 + 1, up: 0 },
+                { site: SERVICE, ip: ADDRESS.guest, bytes: witness, up: 0 },
+            ]);
+            const landed = await waitFor(
+                async () => (await visitorTraffic(SERVICE, ADDRESS.guest)).down >= before.down + witness * 0.9,
+                10,
+            );
+            const after = await visitorTraffic(SERVICE, ADDRESS.guest);
+            t.note(
+                `down ${before.down} -> ${after.down} B, up ${before.up} -> ${after.up} B (witness landed: ${landed})`,
+            );
+            expect(landed, 'the witness datagram never showed: nothing can be said about the others');
+            expect(after.down - before.down < 2 * witness, 'an oversized count was added to the visitor');
+            expect(after.up - before.up < 2 ** 40, 'an oversized upload count was added to the visitor');
+
+            await stopPinhole();
+            await startPinhole();
+            expect(await pinholeAnswers(), 'Nginx Pinhole did not start again');
+            const kept = await visitorTraffic(SERVICE, ADDRESS.guest);
+            t.note(`after the restart: down ${kept.down} B`);
+            const admitted = await visit('tv', { proxy: 'npm' });
+            expect(
+                reachedService(admitted),
+                `after the restart the admitted visitor was not served: ${admitted.status}`,
+            );
         });
 
         await t.step('the attacker leaves the home network again', async () => {
