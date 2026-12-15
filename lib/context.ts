@@ -67,7 +67,10 @@ export interface RequestContext {
     originalURI: string;
     // the whitelist name asked for ('' is the default whitelist)
     storeName: string;
-    // the key and TOTP code the visitor put in the URL
+    // the visitor's query string, without its `?`
+    queryText: string;
+    // the key and TOTP code the visitor put in the URL; both '' when the
+    // query is not an attempt to log in (lib/login_attempt.ts)
     visitorKey: string;
     visitorTOTP: string;
     // the label of the key that matched, when it has one

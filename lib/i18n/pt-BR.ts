@@ -349,11 +349,14 @@ export const ptBR: Messages = {
     'invites.none': 'Nenhum convite.',
     'invites.badge.pending': 'Pendente',
     'invites.badge.active': 'Em uso',
+    'invites.badge.loggedout': 'Desconectado',
     'invites.badge.ended': 'Encerrado',
     'invites.badge.revoked': 'Revogado',
     'invites.badge.expired': 'Expirado',
     'invites.pendingUntil': 'pendente até {time}',
     'invites.redeemedActive': 'usado por {ip} em {at}, o acesso termina em {ends}',
+    'invites.redeemedLoggedOut':
+        'usado por {ip} em {at}; o convidado saiu e pode liberá-lo de novo a partir desse endereço até {ends}',
     'invites.redeemedEnded': 'usado por {ip} em {at}, o acesso terminou antes (ociosidade ou remoção)',
     'invites.revokedAt': 'revogado em {time}',
     'invites.expiredUnused': 'expirou em {time}, nunca usado',
@@ -519,6 +522,9 @@ export const ptBR: Messages = {
     'probe.address.proxy.title': 'O endereço era do próprio proxy, não de um visitante',
     'probe.address.proxy.detail':
         'X-Forwarded-For era {ip}, que é o endereço do seu próprio proxy: use "proxy_set_header X-Forwarded-For $realip_remote_addr;". Se já está assim, o link foi aberto na máquina em que o proxy roda: abra-o em um celular com dados móveis.',
+    'probe.address.gateway.title': 'O endereço era o gateway da própria rede do proxy',
+    'probe.address.gateway.detail':
+        'X-Forwarded-For era {ip}, o gateway da rede em que o proxy está ({proxy}). Algo na frente do proxy repassa os visitantes a partir desse endereço: quase sempre o proxy de espaço de usuário do Docker, que faz isso com visitantes IPv6 quando o host tem IPv6 e as redes do Docker não têm. Todos esses visitantes compartilham este único endereço, então um só login deixa todos entrarem. Desative o proxy de espaço de usuário do Docker, dê IPv6 à rede do proxy ou rode o proxy na rede do host, como descreve "Docker and IPv6" na documentação de configuração do proxy.',
     'probe.address.private.title': 'O endereço era privado',
     'probe.address.private.detail':
         'X-Forwarded-For era {ip}, que não é um endereço da internet. Se o link foi aberto a partir da rede doméstica, rode a verificação de novo em um celular com dados móveis (Wi-Fi desligado). Se foi aberto de fora, algo na frente do proxy (um roteador que reescreve endereços, o encaminhamento de portas do Docker, outro proxy ou uma CDN) esconde os visitantes: todos compartilhariam este único endereço, e um só login liberaria todos eles. O melhor é que as conexões dos visitantes cheguem ao proxy diretamente, com os próprios endereços. Se outro proxy ou uma CDN precisar continuar na frente, configure o real_ip só para ele e passe $remote_addr no lugar, como descreve "Behind a CDN" na documentação de configuração do proxy. Nunca deixe o real_ip confiar em uma faixa privada inteira: qualquer dispositivo dentro dela poderia então escolher o próprio endereço.',
@@ -550,6 +556,7 @@ export const ptBR: Messages = {
         'O celular viu uma página de erro, o que está certo: a verificação não libera ninguém, e um visitante sem chave é recusado.',
     'problem.noForwarded': 'sem X-Forwarded-For',
     'problem.proxyOwn': 'X-Forwarded-For era o endereço do próprio proxy',
+    'problem.gateway': 'X-Forwarded-For era o gateway da rede do proxy',
     'problem.noUri': 'sem X-Original-URI',
 
     // ---- status ----

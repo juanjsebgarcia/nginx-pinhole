@@ -36,9 +36,10 @@ If you lose the link, or it went to the wrong person, press **New link** beside 
 - Opening a pending link shows a small page from Pinhole: "Invitation to <service>" and a **Release** button, in the language of the guest's browser. Opening it changes nothing, however often it happens. The page names the service and nothing else: not the label, not the times.
 - Pressing **Release** lets the guest's network in and goes on to the service, without the token in the address. The address is listed as `<label> (invite)`, with the invite's access duration and idle timeout.
 - The guest should press it on the device they will use, on the network they will use it from (the TV, on the holiday let's Wi-Fi). On a TV without a usable browser, scan the QR code with a phone on the same Wi-Fi and press Release there: the network is what is let in.
-- Link previews and pages fetched ahead of time never use an invite: they only ever open the link, and a press that the browser marks as a prefetch, or that does not come from a page, is ignored.
+- Link previews and pages fetched ahead of time never use an invite: they only ever open the link, and a press that the browser marks as a prefetch is ignored. A request that does not open a page at all (an image or a script that names the link) is not even read as an invite.
 - The invite is now bound to that address. The same address opening it again is simply already admitted.
 - A **different** address opening it is refused, counted as a failed attempt, and raises the high-priority `invite_reuse` alert: the link was forwarded or intercepted. A link previewer fetching it is refused without the alert.
+- A guest who logs out with `?LOGOUT` has not used the invite up. Opening the link again **from the same address** shows the Release button, and pressing it lets that address back in until the invite's access ends (not for a fresh access duration). From any other address it is refused as above.
 - A link that was not opened in time, was revoked, or whose access has ended is refused like a key that does not exist. That includes access that ended early because the guest was idle too long or was kicked. The link is spent; make a new one.
 
 What is and is not checked for an invite:
@@ -59,7 +60,7 @@ A proxy host still holding a snippet from before the Release button gets the old
 
 ## Managing them
 
-Each service lists its invites with the label, a status (Pending; In use, with the address that opened it; Ended, when access stopped early because the guest was idle too long or was kicked; Expired; Revoked), the creation time and a **Revoke** button.
+Each service lists its invites with the label, a status (Pending; In use, with the address that opened it; Logged out, when the guest used `?LOGOUT` and can release the invite again from that address until its access ends; Ended, when access stopped early because the guest was idle too long or was kicked; Expired; Revoked), the creation time and a **Revoke** button.
 
 - Revoking a redeemed invite also removes the address it admitted.
 - Expired and revoked invites stay in the list for 7 days, and at most 500 of them are kept: beyond that the oldest are dropped first.

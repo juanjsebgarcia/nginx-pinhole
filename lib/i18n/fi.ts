@@ -355,11 +355,14 @@ export const fi: Messages = {
     'invites.none': 'Ei kutsuja.',
     'invites.badge.pending': 'Odottaa',
     'invites.badge.active': 'Käytössä',
+    'invites.badge.loggedout': 'Kirjautunut ulos',
     'invites.badge.ended': 'Päättynyt',
     'invites.badge.revoked': 'Peruttu',
     'invites.badge.expired': 'Vanhentunut',
     'invites.pendingUntil': 'odottaa, vanhenee {time}',
     'invites.redeemedActive': 'lunastettu osoitteesta {ip} {at}, pääsy päättyy {ends}',
+    'invites.redeemedLoggedOut':
+        'lunastettu osoitteesta {ip} {at}; vieras kirjautui ulos ja voi vapauttaa kutsun uudelleen samasta osoitteesta {ends} asti',
     'invites.redeemedEnded': 'lunastettu osoitteesta {ip} {at}, pääsy päättyi ennenaikaisesti (jouten tai poistettu)',
     'invites.revokedAt': 'peruttu {time}',
     'invites.expiredUnused': 'vanhentui {time}, ei koskaan käytetty',
@@ -528,6 +531,9 @@ export const fi: Messages = {
     'probe.address.proxy.title': 'Osoite oli välityspalvelin itse, ei kävijä',
     'probe.address.proxy.detail':
         'X-Forwarded-For oli {ip}, joka on välityspalvelimesi oma osoite: käytä riviä "proxy_set_header X-Forwarded-For $realip_remote_addr;". Jos se on jo käytössä, linkki avattiin koneelta, jolla välityspalvelin toimii: avaa se sen sijaan puhelimella mobiilidatan kautta.',
+    'probe.address.gateway.title': 'Osoite oli välityspalvelimen oman verkon yhdyskäytävä',
+    'probe.address.gateway.detail':
+        'X-Forwarded-For oli {ip}, sen verkon yhdyskäytävä, jossa välityspalvelin on ({proxy}). Jokin välityspalvelimen edessä välittää vierailijat siitä osoitteesta: useimmiten Dockerin userland-proxy, joka tekee niin IPv6-vierailijoille, kun isännällä on IPv6 mutta Dockerin verkoilla ei. Kaikki tällaiset vierailijat jakavat tämän yhden osoitteen, joten yksi kirjautuminen päästää heidät kaikki sisään. Poista Dockerin userland-proxy käytöstä, anna välityspalvelimen verkolle IPv6 tai aja välityspalvelinta isännän verkossa, kuten välityspalvelimen asetusohjeiden kohta "Docker and IPv6" kertoo.',
     'probe.address.private.title': 'Osoite oli yksityinen',
     'probe.address.private.detail':
         'X-Forwarded-For oli {ip}, joka ei ole internetin osoite. Jos linkki avattiin kotiverkosta, aja tarkistus uudelleen puhelimella mobiilidatan kautta (Wi-Fi pois päältä). Jos se avattiin ulkopuolelta, jokin välityspalvelimen edessä (osoitteita uudelleenkirjoittava reititin, Docker-porttiohjaus, toinen välityspalvelin tai CDN) piilottaa kävijät: he kaikki jakaisivat tämän yhden osoitteen, ja yksi kirjautuminen päästäisi heidät kaikki sisään. Parasta on, että kävijöiden yhteydet tulevat välityspalvelimelle suoraan, heidän omista osoitteistaan. Jos toisen välityspalvelimen tai CDN:n on pysyttävä edessä, määritä real_ip vain sille ja välitä sen sijaan $remote_addr, kuten välityspalvelimen määritysohjeiden kohta "Behind a CDN" kertoo. Älä koskaan anna real_ip:n luottaa kokonaiseen yksityiseen osoitealueeseen: mikä tahansa sen laite voisi silloin valita oman osoitteensa.',
@@ -559,6 +565,7 @@ export const fi: Messages = {
         'Puhelin näki virhesivun, kuten pitääkin: tarkistus ei päästä ketään sisään, ja avaimeton kävijä hylätään.',
     'problem.noForwarded': 'ei X-Forwarded-For-otsaketta',
     'problem.proxyOwn': 'X-Forwarded-For oli välityspalvelimen oma osoite',
+    'problem.gateway': 'X-Forwarded-For oli välityspalvelimen oman verkon yhdyskäytävä',
     'problem.noUri': 'ei X-Original-URI-otsaketta',
 
     // ---- status ----

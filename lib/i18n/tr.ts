@@ -333,11 +333,14 @@ export const tr: Messages = {
     'invites.none': 'Davet yok.',
     'invites.badge.pending': 'Bekliyor',
     'invites.badge.active': 'Kullanımda',
+    'invites.badge.loggedout': 'Çıkış yapıldı',
     'invites.badge.ended': 'Sona erdi',
     'invites.badge.revoked': 'İptal edildi',
     'invites.badge.expired': 'Süresi doldu',
     'invites.pendingUntil': 'şu zamana kadar bekliyor: {time}',
     'invites.redeemedActive': '{ip} tarafından kullanıldı ({at}); erişim bitişi: {ends}',
+    'invites.redeemedLoggedOut':
+        '{ip} tarafından kullanıldı ({at}); konuk çıkış yaptı ve {ends} tarihine kadar o adresten yeniden serbest bırakabilir',
     'invites.redeemedEnded': '{ip} tarafından kullanıldı ({at}); erişim erken sona erdi (boşta kaldı veya çıkarıldı)',
     'invites.revokedAt': 'iptal edildi: {time}',
     'invites.expiredUnused': 'hiç kullanılmadan süresi doldu: {time}',
@@ -499,6 +502,9 @@ export const tr: Messages = {
     'probe.address.proxy.title': 'Adres bir ziyaretçinin değil, proxy’nin kendisinindi',
     'probe.address.proxy.detail':
         'X-Forwarded-For değeri {ip} idi; bu, proxy’nizin kendi adresidir: "proxy_set_header X-Forwarded-For $realip_remote_addr;" kullanın. Zaten böyle yazıyorsa bağlantı proxy’nin çalıştığı makineden açılmıştır: bunun yerine mobil veri kullanan bir telefondan açın.',
+    'probe.address.gateway.title': 'Adres, proxy’nin kendi ağının ağ geçidiydi',
+    'probe.address.gateway.detail':
+        'X-Forwarded-For {ip} idi; bu, proxy’nin bulunduğu ağın ({proxy}) ağ geçidi. Proxy’nin önündeki bir şey ziyaretçileri bu adresten aktarıyor: çoğunlukla Docker’ın userland proxy’si; ana makinede IPv6 olup Docker ağlarında olmadığında IPv6 ziyaretçilerini böyle aktarır. Bu tür ziyaretçilerin hepsi bu tek adresi paylaşır, bu yüzden tek bir giriş hepsini içeri alır. Proxy kurulum belgelerindeki "Docker and IPv6" bölümünde anlatıldığı gibi Docker’ın userland proxy’sini kapatın, proxy’nin ağına IPv6 verin ya da proxy’yi ana makinenin ağında çalıştırın.',
     'probe.address.private.title': 'Adres özel bir adresti',
     'probe.address.private.detail':
         'X-Forwarded-For değeri {ip} idi; bu, internetteki bir adres değildir. Bağlantı ev ağından açıldıysa denetimi mobil veri kullanan bir telefondan (Wi-Fi kapalı) yeniden çalıştırın. Dışarıdan açıldıysa proxy’nin önündeki bir şey (adresleri yeniden yazan bir yönlendirici, Docker’ın bağlantı noktası yönlendirmesi, başka bir proxy veya bir CDN) ziyaretçileri gizliyor: hepsi bu tek adresi paylaşır ve tek bir giriş hepsini içeri alır. En iyisi, ziyaretçilerin bağlantılarının proxy’ye kendi adresleriyle doğrudan ulaşmasıdır. Önde başka bir proxy veya bir CDN kalmak zorundaysa real_ip’yi yalnızca onun için ayarlayın ve bunun yerine $remote_addr gönderin; proxy kurulum belgelerindeki "Behind a CDN" bölümü bunu anlatır. real_ip’nin hiçbir zaman özel bir adres aralığının tamamına güvenmesine izin vermeyin: içindeki herhangi bir cihaz o zaman kendi adresini seçebilir.',
@@ -528,6 +534,7 @@ export const tr: Messages = {
         'Telefon bir hata sayfası gördü; doğrusu da budur: denetim kimseyi içeri almaz ve anahtarı olmayan ziyaretçi reddedilir.',
     'problem.noForwarded': 'X-Forwarded-For yok',
     'problem.proxyOwn': 'X-Forwarded-For proxy’nin kendi adresiydi',
+    'problem.gateway': 'X-Forwarded-For proxy’nin kendi ağının ağ geçidiydi',
     'problem.noUri': 'X-Original-URI yok',
 
     // ---- status ----

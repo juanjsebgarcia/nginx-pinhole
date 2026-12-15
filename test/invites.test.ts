@@ -380,9 +380,9 @@ test('invites created on default are redeemed through either path, and the entry
 test('wrong keys, wrong links and wrong codes lock an address out of redeeming a good link', async (t) => {
     const { R, create } = await rig(t);
     const { token } = await create();
-    for (let i = 0; i < 4; i++) await redeem(R, `not-a-link-${i}`, IPV4_TWO).expect(403);
-    for (let i = 0; i < 3; i++) await redeem(R, `wrong-key-${i}`, IPV4_TWO, '/verify?plain').expect(403);
-    for (let i = 0; i < 3; i++) await redeem(R, `wrong-code-${i}:000000`, IPV4_TWO, '/verify?totp').expect(403);
+    for (let i = 0; i < 4; i++) await redeem(R, `not-a-link-at-all-${i}`, IPV4_TWO).expect(403);
+    for (let i = 0; i < 3; i++) await redeem(R, `wrong-key-0000000-${i}`, IPV4_TWO, '/verify?plain').expect(403);
+    for (let i = 0; i < 3; i++) await redeem(R, `wrong-code-000000-${i}:000000`, IPV4_TWO, '/verify?totp').expect(403);
     await redeem(R, token, IPV4_TWO).expect(403);
     // another address is not affected, and the link is still good
     await redeem(R, token, IPV4_ONE).expect(200);
@@ -559,6 +559,84 @@ test('removing an invite visitor from the whitelist ends the invite; the link ca
     await plain(R, IPV4_ONE).expect(403);
     await redeem(R, token, IPV4_ONE).expect(403);
     assert.match(await overview(), /access ended early/);
+});
+
+test('a guest who logs out can release the invite again from the same address until its access ends', async (t) => {
+    const { R, create, overview, revoke, clock, hooks, settle } = await rig(t);
+    const { token } = await create({ access: '24h', idle: 'none' });
+    await redeem(R, token, IPV4_ONE).expect(200);
+    await plain(R, IPV4_ONE).expect(200);
+    // a page of another site cannot log the guest out
+    await visit(R, '/verify', IPV4_ONE, '/?LOGOUT')
+        .set('sec-fetch-site', 'cross-site')
+        .set('sec-fetch-mode', 'no-cors')
+        .set('sec-fetch-dest', 'image')
+        .expect(200);
+    await plain(R, IPV4_ONE).expect(200);
+    // the guest logs out
+    clock.now += 2 * HOUR;
+    await visit(R, '/verify', IPV4_ONE, '/?LOGOUT').expect(403);
+    await plain(R, IPV4_ONE).expect(403);
+    let page = await overview();
+    assert.match(page, /class="badge st-loggedout">Logged out</);
+    assert.match(page, /the guest logged out and can release it again from that address until/);
+    assert.match(page, /class="revoke danger"/, 'it can still be revoked');
+    // another address cannot use it
+    await redeem(R, token, IPV4_TWO).expect(403);
+    await settle();
+    assert.equal(hooks.filter((h) => h['event'] === 'invite_reuse').length, 1);
+    // the same address can, for what is left of the 24 hours
+    await redeem(R, token, IPV4_ONE).expect(200);
+    await plain(R, IPV4_ONE).expect(200);
+    page = await overview();
+    assert.match(page, /class="badge st-active">In use</);
+    clock.now += 22 * HOUR - MINUTE;
+    await plain(R, IPV4_ONE).expect(200);
+    clock.now += MINUTE;
+    await plain(R, IPV4_ONE).expect(403);
+
+    // after the access has ended, logging out changed nothing: the link is spent
+    const second = await create({ label: 'second', access: '4h', idle: 'none' });
+    await redeem(R, second.token, IPV4_TWO).expect(200);
+    await visit(R, '/verify', IPV4_TWO, '/?LOGOUT').expect(403);
+    clock.now += 4 * HOUR;
+    await redeem(R, second.token, IPV4_TWO).expect(403);
+
+    // a revoked one is revoked
+    const third = await create({ label: 'third', access: '4h', idle: 'none' });
+    await redeem(R, third.token, IPV4_US).expect(200);
+    await visit(R, '/verify', IPV4_US, '/?LOGOUT').expect(403);
+    const [newest] = inviteIds(await overview());
+    await revoke(newest ?? '').expect(303);
+    await redeem(R, third.token, IPV4_US).expect(403);
+});
+
+test('an invite whose idle timeout ran out is not brought back by a logout', async (t) => {
+    const { R, create, clock } = await rig(t);
+    const { token } = await create({ access: '24h', idle: '1h' });
+    await redeem(R, token, IPV4_ONE).expect(200);
+    clock.now += HOUR;
+    // the entry has timed out but is still there until its address comes back
+    await visit(R, '/verify', IPV4_ONE, '/?LOGOUT').expect(403);
+    await redeem(R, token, IPV4_ONE).expect(403);
+});
+
+test('a logged-out invite stays releasable across a restart', async (t) => {
+    const file = tempFile(t);
+    const clock = { now: Date.UTC(2030, 0, 1, 12) };
+    const first = await rig(t, { stateFile: file, clock });
+    const { token } = await first.create({ access: '24h', idle: 'none' });
+    await redeem(first.R, token, IPV4_ONE).expect(200);
+    await visit(first.R, '/verify', IPV4_ONE, '/?LOGOUT').expect(403);
+    assert.equal(typeof queryDatabase(file, 'SELECT logged_out_at FROM invites')[0]?.['logged_out_at'], 'number');
+
+    clock.now += HOUR;
+    const second = await rig(t, { stateFile: file, clock });
+    await plain(second.R, IPV4_ONE).expect(403);
+    await redeem(second.R, token, IPV4_TWO).expect(403);
+    await redeem(second.R, token, IPV4_ONE).expect(200);
+    second.R.app.persistence.flush();
+    assert.equal(queryDatabase(file, 'SELECT logged_out_at FROM invites')[0]?.['logged_out_at'], null);
 });
 
 test('expired and revoked invites stay listed for 7 days, then are purged', async (t) => {

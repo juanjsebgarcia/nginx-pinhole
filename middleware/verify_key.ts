@@ -11,7 +11,7 @@ import type { Clock } from '../lib/time.ts';
 export const verifyKey =
     (now: Clock, hasher: KeyHasher, guesses: GuessGuard): AppHandler =>
     (_req, res) => {
-        const { logger, visitorKey } = res.locals;
+        const { logger, visitorKey, visitorTOTP } = res.locals;
         const policy = policyOf(res);
         if (policy.accessKeys.length === 0) {
             logger.queue('No keys defined.');
@@ -64,8 +64,10 @@ export const verifyKey =
             }
             return;
         }
-        // alerts: only an attempt that presented a key counts, not a plain visit
-        if (visitorKey) recordWrongSecret(guesses, res);
+        // Every attempt that presented something counts, a code without a key
+        // (`?:123`) included: it has been let past the lockout, and during a
+        // back-off it took the service's turn. A plain visit does not count.
+        if (visitorKey || visitorTOTP) recordWrongSecret(guesses, res);
         res.statusCode = 403;
         const expired = matches
             .map((index) => policy.accessKeys[index])

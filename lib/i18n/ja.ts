@@ -331,11 +331,14 @@ export const ja: Messages = {
     'invites.none': '招待はありません。',
     'invites.badge.pending': '利用待ち',
     'invites.badge.active': '使用中',
+    'invites.badge.loggedout': 'ログアウト済み',
     'invites.badge.ended': '終了',
     'invites.badge.revoked': '取り消し済み',
     'invites.badge.expired': '期限切れ',
     'invites.pendingUntil': '{time} まで利用待ち',
     'invites.redeemedActive': '{at} に {ip} が使用、アクセス終了は {ends}',
+    'invites.redeemedLoggedOut':
+        '{at} に {ip} が使用。ゲストがログアウトしたため、{ends} まではそのアドレスから再度リリースできます',
     'invites.redeemedEnded': '{at} に {ip} が使用、アクセスは早期終了（アイドルまたは削除）',
     'invites.revokedAt': '{time} に取り消し',
     'invites.expiredUnused': '{time} に期限切れ、使用なし',
@@ -496,6 +499,9 @@ export const ja: Messages = {
     'probe.address.proxy.title': 'アドレスは訪問者ではなく、プロキシ自身のものでした',
     'probe.address.proxy.detail':
         'X-Forwarded-For は {ip} で、これはプロキシ自身のアドレスです。"proxy_set_header X-Forwarded-For $realip_remote_addr;" を使ってください。すでにそうなっている場合は、プロキシが動作しているマシンからリンクが開かれています。モバイルデータ通信のスマートフォンから開いてください。',
+    'probe.address.gateway.title': 'アドレスはプロキシ自身のネットワークのゲートウェイでした',
+    'probe.address.gateway.detail':
+        'X-Forwarded-For は {ip} で、プロキシがあるネットワーク（{proxy}）のゲートウェイです。プロキシの手前にある何かが、訪問者をこのアドレスから渡しています。多くの場合は Docker のユーザーランドプロキシで、ホストに IPv6 があり Docker のネットワークにはない場合、IPv6 の訪問者をこのように渡します。そうした訪問者は全員この1つのアドレスを共有するため、1回のログインで全員が許可されてしまいます。プロキシ設定のドキュメントの「Docker and IPv6」にあるとおり、Docker のユーザーランドプロキシを無効にするか、プロキシのネットワークに IPv6 を与えるか、プロキシをホストのネットワークで動かしてください。',
     'probe.address.private.title': 'アドレスはプライベートアドレスでした',
     'probe.address.private.detail':
         'X-Forwarded-For は {ip} で、これはインターネット上のアドレスではありません。リンクを自宅のネットワークから開いた場合は、モバイルデータ通信（Wi-Fi オフ）のスマートフォンからもう一度確認を実行してください。外部から開いた場合は、プロキシの手前にある何か（アドレスを書き換えるルーター、Docker のポート転送、別のプロキシ、CDN）が訪問者を隠しています。全員がこの1つのアドレスを共有することになり、1回のログインで全員が許可されてしまいます。訪問者の接続が、それぞれ自身のアドレスのまま直接プロキシに届くようにするのが最善です。別のプロキシや CDN を手前に置く必要がある場合は、それだけを対象に real_ip を設定し、代わりに $remote_addr を渡してください（プロキシ設定のドキュメントの「Behind a CDN」を参照）。real_ip にプライベートアドレスの範囲全体を信頼させないでください。その範囲内のどの機器も自分のアドレスを自由に名乗れるようになります。',
@@ -525,6 +531,7 @@ export const ja: Messages = {
         'スマートフォンにはエラーページが表示されました。これで正常です。確認は誰も許可せず、キーのない訪問者は拒否されます。',
     'problem.noForwarded': 'X-Forwarded-For なし',
     'problem.proxyOwn': 'X-Forwarded-For がプロキシ自身のアドレス',
+    'problem.gateway': 'X-Forwarded-For がプロキシ自身のネットワークのゲートウェイ',
     'problem.noUri': 'X-Original-URI なし',
 
     // ---- status ----

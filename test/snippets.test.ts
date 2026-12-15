@@ -176,6 +176,24 @@ test('snippets per mode: the address, the traffic lines and the default whitelis
     }
 });
 
+test('no answer of Pinhole is cached by nginx, and Caddy passes on no header the visitor could forge', () => {
+    const upstream = 'http://nginx-pinhole:3000';
+    const nginx = nginxAuthSnippet('jellyfin', upstream);
+    // once in the check's location and once in the page's: a proxy_cache from the server or http block is not inherited
+    const locations = nginx.split(/\nlocation /).slice(1);
+    assert.equal(locations.length, 2);
+    for (const location of locations) assert.match(location, /\n {2}proxy_cache off;\n/);
+    // nginx passes the visitor's own headers (Sec-Fetch-*, User-Agent) on: nothing in the snippet stops that
+    assert.ok(!/proxy_pass_request_headers off|proxy_set_header Sec-Fetch/i.test(nginx));
+
+    const caddy = caddySnippet('jellyfin', upstream);
+    assert.match(caddy, /\n {2}header_up X-Original-URI \{http\.request\.orig_uri\}\n/);
+    assert.ok(!caddy.includes('{http.request.uri}'));
+    assert.match(caddy, /\n {2}header_up -X-Original-Method\n/);
+    assert.match(caddy, /\n {2}header_up -X-Pinhole-Remote-Addr\n/);
+    assert.ok(!/header_up -?Sec-Fetch/i.test(caddy));
+});
+
 test('PROXY_UPSTREAM is an http(s) origin and nothing else', () => {
     const accepted: Record<string, string> = {
         'http://nginx-pinhole:3000': 'http://nginx-pinhole:3000',

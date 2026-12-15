@@ -2,8 +2,15 @@ import type { AppHandler, AppResponse } from '../lib/context.ts';
 import { policyOf, whitelistOf } from '../lib/context.ts';
 import { recordWrongSecret } from '../lib/guesses.ts';
 import type { GuessGuard } from '../lib/guesses.ts';
-import { isPrefetch, isPreviewOrPrefetch, landingPath, sendReleasePage, visitorMethod } from '../lib/invite_release.ts';
-import { inviteStatus } from '../lib/invites.ts';
+import {
+    NO_STORE,
+    isPrefetch,
+    isPreviewOrPrefetch,
+    landingPath,
+    sendReleasePage,
+    visitorMethod,
+} from '../lib/invite_release.ts';
+import { inviteStatus, releasable } from '../lib/invites.ts';
 import type { Invite, InviteStore } from '../lib/invites.ts';
 import { DEFAULT_SLIDING_TIMEOUT } from '../lib/policy.ts';
 import type { Policy } from '../lib/policy.ts';
@@ -22,6 +29,9 @@ import type { Clock } from '../lib/time.ts';
 // does not say what the visitor's request was (an nginx snippet from before
 // the Release button) gets the old way: the first request that opens the link
 // redeems it, unless it looks like a preview or a prefetch.
+//
+// A guest who logged out (`?LOGOUT`) can release the invite again the same
+// way, from the address it is bound to, until its access ends.
 //
 // A link that has expired, was revoked, or whose access has ended is passed
 // on, and the key check refuses it like any key that does not exist. A link
@@ -47,7 +57,7 @@ export const verifyInvite =
         const status = inviteStatus(invite, now(), res.locals.whitelistStore);
         const method = visitorMethod(req);
 
-        if (status === 'pending') {
+        if (releasable(invite, status, forwardedIP)) {
             if (method === undefined) {
                 // a proxy that passes no method: the link is redeemed by opening it
                 if (isPreviewOrPrefetch(req.headers)) {
@@ -77,7 +87,7 @@ export const verifyInvite =
             if (method.via === 'forwarded') {
                 res.statusCode = 303;
                 res.setHeader('Location', landingPath(res.locals.originalURI));
-                res.setHeader('Cache-Control', 'no-store');
+                res.setHeader('Cache-Control', NO_STORE);
                 res.setHeader('Referrer-Policy', 'no-referrer');
                 res.end();
             } else {
@@ -87,7 +97,7 @@ export const verifyInvite =
             return;
         }
 
-        if (status === 'active' && invite.boundIp !== forwardedIP) {
+        if ((status === 'active' || status === 'loggedout') && invite.boundIp !== forwardedIP) {
             if (isPreviewOrPrefetch(req.headers)) {
                 // a preview of a link that was already used is no attempt to use it
                 logger.notice(`Invite is bound to IP ${invite.boundIp ?? ''}; a link preview fetched it. Rejected.`);
@@ -115,21 +125,28 @@ export const verifyInvite =
         logger.queue(`Invite is ${status}.`);
     };
 
-// Binds a pending invite to the visitor's address and lets that address in.
-// Returns false, having answered, when that could not be saved.
+// Binds a pending invite to the visitor's address and lets that address in,
+// or lets the address of a guest who logged out back in until the access
+// ends. Returns false, having answered, when that could not be saved.
 const redeem = (now: Clock, invite: Invite, policy: Policy, res: AppResponse): boolean => {
     const { logger, forwardedIP, storeName: site, alerts } = res.locals;
     const nowMs = now();
     const whitelist = whitelistOf(res);
+    // a guest who logged out releases it again for what is left of the access
+    const again = invite.loggedOutAt;
     const sliding =
         invite.idle === 'none'
             ? undefined
             : invite.idle === 'default'
               ? (policy.slidingTimeout ?? DEFAULT_SLIDING_TIMEOUT)
               : invite.idle;
-    invite.redeemedAt = nowMs;
-    invite.boundIp = forwardedIP;
-    invite.accessEndsAt = nowMs + invite.accessMs;
+    if (again === undefined) {
+        invite.redeemedAt = nowMs;
+        invite.boundIp = forwardedIP;
+        invite.accessEndsAt = nowMs + invite.accessMs;
+    }
+    delete invite.loggedOutAt;
+    const accessEndsAt = invite.accessEndsAt ?? nowMs + invite.accessMs;
     whitelist.set(forwardedIP, {
         createdAt: nowMs,
         lastModifiedAt: nowMs,
@@ -137,7 +154,7 @@ const redeem = (now: Clock, invite: Invite, policy: Policy, res: AppResponse): b
         keyHint: '(invite)',
         label: `${invite.label} (invite)`,
         countryCode: res.locals.ipCountryCode,
-        fixedTimeout: invite.accessMs,
+        fixedTimeout: accessEndsAt - nowMs,
         ...(sliding === undefined ? {} : { slidingTimeout: sliding }),
         inviteId: invite.id,
     });
@@ -146,9 +163,13 @@ const redeem = (now: Clock, invite: Invite, policy: Policy, res: AppResponse): b
     // answer, and refused when it cannot be: the link stays pending and works
     // once the database can be written.
     if (!res.locals.saveNow()) {
-        delete invite.redeemedAt;
-        delete invite.boundIp;
-        delete invite.accessEndsAt;
+        if (again === undefined) {
+            delete invite.redeemedAt;
+            delete invite.boundIp;
+            delete invite.accessEndsAt;
+        } else {
+            invite.loggedOutAt = again;
+        }
         whitelist.delete(forwardedIP);
         logger.error(
             'Invite not redeemed: it could not be saved. The link still works once the state database can be written. Rejected.',
@@ -157,13 +178,15 @@ const redeem = (now: Clock, invite: Invite, policy: Policy, res: AppResponse): b
         res.end();
         return false;
     }
-    logger.notice('Invite redeemed, IP added.');
+    logger.notice(
+        again === undefined ? 'Invite redeemed, IP added.' : 'Invite released again after a logout, IP added.',
+    );
     alerts.inviteRedeemed({
         site,
         label: invite.label,
         ip: forwardedIP,
         country: res.locals.ipCountryCode,
-        accessEndsAt: invite.accessEndsAt,
+        accessEndsAt,
     });
     return true;
 };

@@ -63,6 +63,7 @@ export const verifyGetPolicy =
         logger.addMeta('has_query', originalURL.search.length > 1);
 
         // extract query string values in format ?key:totp
+        res.locals.queryText = originalURL.search.substring(1);
         const params = /^\?([^:]*)(?::([^:]+))?/.exec(originalURL.search);
         res.locals.visitorKey = params?.[1] ?? '';
         res.locals.visitorTOTP = params?.[2] ?? '';

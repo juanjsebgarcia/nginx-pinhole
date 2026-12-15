@@ -77,14 +77,14 @@ Every time is in milliseconds since 1970 (UTC), every duration in milliseconds, 
 | `schema_version` | migration applied | `version`, `applied_at` |
 | `meta` | setting of the database | `name` (`salt`, `created_at`), `value` |
 | `whitelist_entries` | address admitted to a service | `site`, `ip`, `created_at`, `last_seen_at`, `key_hash` (for an entry made by an invite, the invite's `token_hash`), `country`, `fixed_timeout_ms`, `sliding_timeout_ms`, `invite_id`, `devices`, `requests`, `bytes_down`, `bytes_up`, `traffic_first_at`, `traffic_last_at` |
-| `invites` | invite | `id`, `token_hash`, `site`, `label`, `created_at`, `redeem_by`, `access_ms`, `idle_ms` (NULL: the service's; 0: none), `redeemed_at`, `bound_ip`, `access_ends_at`, `revoked_at` |
+| `invites` | invite | `id`, `token_hash`, `site`, `label`, `created_at`, `redeem_by`, `access_ms`, `idle_ms` (NULL: the service's; 0: none), `redeemed_at`, `bound_ip`, `access_ends_at`, `revoked_at`, `logged_out_at` (the guest logged out; the invite can be released again from `bound_ip`) |
 | `traffic_5min`, `traffic_hour`, `traffic_day` | time bucket, service, key and visitor | `bucket` (its start), `site`, `key_label`, `ip`, `requests`, `bytes_down`, `bytes_up` |
 | `activity` | event of the activity feed | `id`, `at`, `kind`, `severity`, `site`, `ip`, `label`, `country`, `count` |
 | `admin_preferences` | choice the admin made for the admin panel | `name` (`theme`, `language` or `live`), `value` (a theme name, a language tag, or `on` / `off`), `updated_at` |
 
 In the traffic tables, `key_label` is the key's label, or the invite's with " (invite)" after it. `key_label` and `ip` are both empty for requests from addresses that were not admitted, which are counted per service only. `bytes_up` stays 0 without `TRAFFIC_UPLOAD`. Both byte columns stay 0 without [traffic accounting](traffic.md).
 
-`admin_preferences` has no row for a choice that was never made: the panel then uses `ADMIN_THEME`, the browser's language or `ADMIN_LANGUAGE`, and Live off. Choosing **Automatic** in the language menu deletes the `language` row again. A name or value that this version does not know is ignored. The `meta` row `preferences_adopted` records that the theme and language cookies of an earlier version have been taken over, which happens once (or that a theme or language was chosen before any such cookie was seen); from then on cookies are not read. The table came with schema version 2; a database of version 1 gains it at the next start and keeps everything else.
+`admin_preferences` has no row for a choice that was never made: the panel then uses `ADMIN_THEME`, the browser's language or `ADMIN_LANGUAGE`, and Live off. Choosing **Automatic** in the language menu deletes the `language` row again. A name or value that this version does not know is ignored. The `meta` row `preferences_adopted` records that the theme and language cookies of an earlier version have been taken over, which happens once (or that a theme or language was chosen before any such cookie was seen); from then on cookies are not read. The table came with schema version 2; a database of version 1 gains it at the next start and keeps everything else. Schema version 3 adds `logged_out_at` to `invites` in the same way.
 
 ### Retention
 

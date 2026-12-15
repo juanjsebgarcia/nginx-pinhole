@@ -376,11 +376,14 @@ export const pl: Messages = {
     'invites.none': 'Brak zaproszeń.',
     'invites.badge.pending': 'Oczekuje',
     'invites.badge.active': 'W użyciu',
+    'invites.badge.loggedout': 'Wylogowane',
     'invites.badge.ended': 'Zakończone',
     'invites.badge.revoked': 'Unieważnione',
     'invites.badge.expired': 'Wygasło',
     'invites.pendingUntil': 'oczekuje do {time}',
     'invites.redeemedActive': 'otwarte z adresu {ip}, {at}; dostęp kończy się {ends}',
+    'invites.redeemedLoggedOut':
+        'otwarte z adresu {ip}, {at}; gość się wylogował i może ponownie zwolnić zaproszenie z tego adresu do {ends}',
     'invites.redeemedEnded': 'otwarte z adresu {ip}, {at}; dostęp zakończony przed czasem (bezczynność lub usunięcie)',
     'invites.revokedAt': 'unieważnione {time}',
     'invites.expiredUnused': 'wygasło {time}, nieużyte',
@@ -561,6 +564,9 @@ export const pl: Messages = {
     'probe.address.proxy.title': 'Adres należał do samego proxy, a nie do odwiedzającego',
     'probe.address.proxy.detail':
         'X-Forwarded-For miał wartość {ip}, czyli własny adres proxy: użyj "proxy_set_header X-Forwarded-For $realip_remote_addr;". Jeśli już tak jest, link otwarto z maszyny, na której działa proxy: otwórz go z telefonu korzystającego z danych komórkowych.',
+    'probe.address.gateway.title': 'Adres był bramą sieci, w której działa proxy',
+    'probe.address.gateway.detail':
+        'X-Forwarded-For zawierał {ip}, bramę sieci, w której działa proxy ({proxy}). Coś przed proxy przekazuje odwiedzających z tego adresu: najczęściej proxy przestrzeni użytkownika Dockera, które robi tak z odwiedzającymi przez IPv6, gdy host ma IPv6, a sieci Dockera nie. Wszyscy tacy odwiedzający dzielą ten jeden adres, więc jedno logowanie wpuszcza ich wszystkich. Wyłącz proxy przestrzeni użytkownika Dockera, daj sieci proxy IPv6 albo uruchom proxy w sieci hosta, jak opisuje „Docker and IPv6” w dokumentacji konfiguracji proxy.',
     'probe.address.private.title': 'Adres był prywatny',
     'probe.address.private.detail':
         'X-Forwarded-For miał wartość {ip}, a to nie jest adres w internecie. Jeśli link otwarto z sieci domowej, uruchom sprawdzanie ponownie z telefonu korzystającego z danych komórkowych (bez Wi-Fi). Jeśli otwarto go z zewnątrz, coś przed proxy (router przepisujący adresy, przekierowanie portów Docker, inne proxy albo CDN) ukrywa odwiedzających: wszyscy mieliby ten jeden adres i jedno logowanie wpuściłoby ich wszystkich. Najlepiej, by połączenia odwiedzających docierały do proxy bezpośrednio, z ich własnymi adresami. Jeśli inne proxy albo CDN musi zostać z przodu, skonfiguruj real_ip tylko dla niego i przekazuj zamiast tego $remote_addr, jak opisuje sekcja „Behind a CDN” w dokumentacji konfiguracji proxy. Nigdy nie pozwalaj, by real_ip ufało całemu prywatnemu zakresowi adresów: każde urządzenie w nim mogłoby wtedy samo wybrać swój adres.',
@@ -596,6 +602,7 @@ export const pl: Messages = {
         'Telefon zobaczył stronę błędu i tak ma być: sprawdzanie nikogo nie wpuszcza, a odwiedzający bez klucza jest odrzucany.',
     'problem.noForwarded': 'brak X-Forwarded-For',
     'problem.proxyOwn': 'X-Forwarded-For zawierał własny adres proxy',
+    'problem.gateway': 'X-Forwarded-For zawierał bramę sieci, w której działa proxy',
     'problem.noUri': 'brak X-Original-URI',
 
     // ---- status ----

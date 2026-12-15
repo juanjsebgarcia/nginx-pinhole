@@ -1,6 +1,6 @@
 import type { AppHandler } from '../lib/context.ts';
-import { landingPath, sendReleasePage } from '../lib/invite_release.ts';
-import { inviteStatus } from '../lib/invites.ts';
+import { NO_STORE, landingPath, sendReleasePage } from '../lib/invite_release.ts';
+import { inviteStatus, releasable } from '../lib/invites.ts';
 import type { InviteStore } from '../lib/invites.ts';
 import { normaliseIP } from '../lib/ip.ts';
 import type { PolicyProvider } from '../lib/policy.ts';
@@ -24,7 +24,8 @@ const SITE_NAME = /^[a-zA-Z0-9]*$/;
 // here (lib/snippets.ts). It changes nothing and counts nothing: the invite
 // is only ever redeemed by /verify, with every rule of the service applied.
 //
-// - a pending invite: the page with the Release button
+// - a pending invite, or one whose guest logged out, opened again from the
+//   address it is bound to: the page with the Release button
 // - an invite this very address has just released: on to the service, without
 //   the token in the address (the answer to the POST of Release, through nginx)
 // - anything else: the page that says the link cannot be used, which tells
@@ -57,7 +58,7 @@ export const releasePage =
         }
         logger.addMeta('invite', invite.label, true);
         const status = inviteStatus(invite, now(), res.locals.whitelistStore);
-        if (status === 'pending') {
+        if (ip !== null && releasable(invite, status, ip)) {
             logger.debug('Invite page: waiting for Release.');
             sendReleasePage(req, res, 'ask', site, 401);
             return;
@@ -66,7 +67,7 @@ export const releasePage =
             logger.debug('Invite page: released, on to the service.');
             res.statusCode = 303;
             res.setHeader('Location', landingPath(originalURI));
-            res.setHeader('Cache-Control', 'no-store');
+            res.setHeader('Cache-Control', NO_STORE);
             res.setHeader('Referrer-Policy', 'no-referrer');
             res.end();
             return;

@@ -109,15 +109,26 @@ export default scenario({
         await t.step('link previews, scanners and prefetches are shown the Release page and use nothing', async () => {
             const invite = await createInvite(service, `Preview ${proxy}`, { redeem: '1h', access: '4h' });
             const path = `/?${invite.token}`;
-            const fetchers: [string, Record<string, string>, string?][] = [
-                ['a chat app preview', { 'User-Agent': 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)' }],
-                ['a social network preview', { 'User-Agent': 'facebookexternalhit/1.1' }],
-                ['a messenger preview', { 'User-Agent': 'WhatsApp/2.23.20.0 A' }],
-                ['a browser prefetch', { ...NAVIGATION_HEADERS, 'Sec-Purpose': 'prefetch' }],
-                ['a prefetch POST', { ...NAVIGATION_HEADERS, 'Sec-Purpose': 'prefetch' }, 'POST'],
-                ['a POST from a script, not a page', { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Mode': 'cors' }, 'POST'],
+            // the last one does not open a page, so its query is not even read as a link: a plain 403
+            const fetchers: [string, Record<string, string>, string | undefined, number][] = [
+                [
+                    'a chat app preview',
+                    { 'User-Agent': 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)' },
+                    undefined,
+                    401,
+                ],
+                ['a social network preview', { 'User-Agent': 'facebookexternalhit/1.1' }, undefined, 401],
+                ['a messenger preview', { 'User-Agent': 'WhatsApp/2.23.20.0 A' }, undefined, 401],
+                ['a browser prefetch', { ...NAVIGATION_HEADERS, 'Sec-Purpose': 'prefetch' }, undefined, 401],
+                ['a prefetch POST', { ...NAVIGATION_HEADERS, 'Sec-Purpose': 'prefetch' }, 'POST', 401],
+                [
+                    'a POST from a script, not a page',
+                    { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Mode': 'cors' },
+                    'POST',
+                    403,
+                ],
             ];
-            for (const [what, headers, method] of fetchers) {
+            for (const [what, headers, method, expected] of fetchers) {
                 const from = spareAddress();
                 const seen = await visit('attacker', {
                     proxy,
@@ -127,7 +138,7 @@ export default scenario({
                     ...(method === undefined ? {} : { method, body: '' }),
                 });
                 t.note(`${what} -> ${seen.status}`);
-                expect(seen.status === 401 && !leaked(seen), `${what} got ${seen.status}`);
+                expect(seen.status === expected && !leaked(seen), `${what} got ${seen.status}`);
                 expect(!(await admittedOn(service)).includes(from), `${what} admitted ${from}`);
             }
             const row = await inviteRow(service, invite.id);

@@ -318,11 +318,13 @@ export const zhHans: Messages = {
     'invites.none': '没有邀请。',
     'invites.badge.pending': '待使用',
     'invites.badge.active': '使用中',
+    'invites.badge.loggedout': '已注销',
     'invites.badge.ended': '已结束',
     'invites.badge.revoked': '已撤销',
     'invites.badge.expired': '已过期',
     'invites.pendingUntil': '可使用至 {time}',
     'invites.redeemedActive': '{at} 由 {ip} 打开，访问到 {ends} 结束',
+    'invites.redeemedLoggedOut': '{at} 由 {ip} 打开；访客已注销，在 {ends} 之前可以从该地址再次释放',
     'invites.redeemedEnded': '{at} 由 {ip} 打开，访问已提前结束（空闲或被移除）',
     'invites.revokedAt': '撤销于 {time}',
     'invites.expiredUnused': '{time} 过期，从未使用',
@@ -466,6 +468,9 @@ export const zhHans: Messages = {
     'probe.address.proxy.title': '该地址是代理自身，而不是访客',
     'probe.address.proxy.detail':
         'X-Forwarded-For 为 {ip}，这是代理自己的地址：请使用 "proxy_set_header X-Forwarded-For $realip_remote_addr;"。如果已经这样写了，说明链接是在运行代理的机器上打开的：请改用使用移动数据的手机打开。',
+    'probe.address.gateway.title': '该地址是代理所在网络的网关',
+    'probe.address.gateway.detail':
+        'X-Forwarded-For 是 {ip}，即代理所在网络（{proxy}）的网关。代理前面的某个组件从这个地址转交访客：最常见的是 Docker 的用户态代理，当主机有 IPv6 而 Docker 网络没有时，它会这样转交 IPv6 访客。所有这样的访客共用这一个地址，一次登录就会放行所有人。请按照代理设置文档中“Docker and IPv6”一节的说明，关闭 Docker 的用户态代理、为代理的网络启用 IPv6，或让代理使用主机网络运行。',
     'probe.address.private.title': '该地址是私有地址',
     'probe.address.private.detail':
         'X-Forwarded-For 为 {ip}，这不是互联网上的地址。如果链接是在家庭网络内打开的，请用使用移动数据（关闭 Wi-Fi）的手机重新检查。如果是从外部打开的，说明代理前面有东西（改写地址的路由器、Docker 的端口转发、另一个代理或 CDN）隐藏了访客：所有访客会共用这一个地址，一人登录就会放行所有人。最好让访客的连接以他们自己的地址直接到达代理。如果必须在前面保留另一个代理或 CDN，请只为它设置 real_ip，并改为传递 $remote_addr，参见代理设置文档中的“Behind a CDN”。切勿让 real_ip 信任整个私有地址段：那样该地址段内的任何设备都可以自选地址。',
@@ -494,6 +499,7 @@ export const zhHans: Messages = {
     'probe.answer.refused': '手机看到了错误页面，这是对的：检查不会放行任何人，没有密钥的访客会被拒绝。',
     'problem.noForwarded': '缺少 X-Forwarded-For',
     'problem.proxyOwn': 'X-Forwarded-For 是代理自己的地址',
+    'problem.gateway': 'X-Forwarded-For 是代理所在网络的网关',
     'problem.noUri': '缺少 X-Original-URI',
 
     // ---- status ----

@@ -16,6 +16,10 @@ import { randomToken } from './tokens.ts';
 // carries the page. nginx's auth_request throws that answer away, so the
 // snippet's `error_page 401` fetches the same page from /release.
 
+// The Cache-Control of every answer of /verify and /release: each is about one
+// visitor at one moment, and no cache may keep it for another.
+export const NO_STORE = 'no-store, private';
+
 // The method of the visitor's own request, and which header said it; undefined
 // when the proxy passes on no method (an nginx snippet of an earlier version).
 export interface VisitorMethod {
@@ -111,7 +115,7 @@ export const sendReleasePage = (
     res.setHeader('X-Content-Type-Options', 'nosniff');
     // the address holds the token: no page it leads to may learn it
     res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cache-Control', NO_STORE);
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     res.setHeader('Content-Language', i.locale);
     const title = view === 'ask' ? t('release.title', { site }) : t('release.refused.title');

@@ -49,8 +49,9 @@ const stateSection = (html: string): string =>
 
 test('schema: a database of the version before gains the table of preferences and keeps everything else', async (t) => {
     const file = path.join(tempDir(t), 'state.db');
-    const before = MIGRATIONS.length - 1;
-    assert.equal(SCHEMA_VERSION, 2, 'this test is about the step from version 1 to version 2');
+    // this test is about the step from version 1 to version 2 (and on to the newest)
+    const before = 1;
+    assert.ok(SCHEMA_VERSION >= 2);
     const old = openDatabase(file, () => 1000, MIGRATIONS.slice(0, before));
     assert.equal(schemaVersionOf(old), before);
     assert.equal(
@@ -71,7 +72,7 @@ test('schema: a database of the version before gains the table of preferences an
         })),
         [
             { version: 1, applied_at: 1000 },
-            { version: 2, applied_at: 2000 },
+            ...Array.from({ length: SCHEMA_VERSION - 1 }, (_, i) => ({ version: i + 2, applied_at: 2000 })),
         ],
     );
     assert.deepEqual(

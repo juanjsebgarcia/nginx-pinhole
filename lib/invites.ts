@@ -115,9 +115,12 @@ export interface Invite {
     boundIp?: string;
     accessEndsAt?: number;
     revokedAt?: number;
+    // set when the guest logged out with `?LOGOUT`; cleared when the invite
+    // is released again
+    loggedOutAt?: number;
 }
 
-export type InviteStatus = 'pending' | 'active' | 'ended' | 'expired' | 'revoked';
+export type InviteStatus = 'pending' | 'active' | 'loggedout' | 'ended' | 'expired' | 'revoked';
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
@@ -152,16 +155,26 @@ export const removeInviteEntry = (store: WhitelistStore, invite: Invite): void =
 
 // What an invite is at `nowMs`. "ended" is an invite that was opened and whose
 // access is over before its time: the visitor stayed idle for longer than the
-// idle timeout, or the entry was removed on the admin page.
+// idle timeout, or the entry was removed on the admin page. "loggedout" is one
+// whose guest logged out: it can be released again from the same address
+// until its access ends.
 export const inviteStatus = (invite: Invite, nowMs: number, store: WhitelistStore): InviteStatus => {
     if (invite.revokedAt !== undefined) return 'revoked';
     if (invite.redeemedAt === undefined) return nowMs < invite.redeemBy ? 'pending' : 'expired';
     if (nowMs >= (invite.accessEndsAt ?? 0)) return 'expired';
     const entry = inviteEntry(store, invite);
-    return entry && !entryExpired(entry, nowMs, 0, 0) ? 'active' : 'ended';
+    if (entry && !entryExpired(entry, nowMs, 0, 0)) return 'active';
+    return invite.loggedOutAt === undefined ? 'ended' : 'loggedout';
 };
 
-export const isLive = (status: InviteStatus): boolean => status === 'pending' || status === 'active';
+export const isLive = (status: InviteStatus): boolean =>
+    status === 'pending' || status === 'active' || status === 'loggedout';
+
+// Whether the invite can be released from this address now: a pending one
+// from anywhere, and one whose guest logged out from the address it is bound
+// to, until its access ends.
+export const releasable = (invite: Invite, status: InviteStatus, ip: string): boolean =>
+    status === 'pending' || (status === 'loggedout' && invite.boundIp === ip);
 
 // when an invite stopped being usable, or undefined while it still is
 const endedAt = (invite: Invite): number | undefined => {

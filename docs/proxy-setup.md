@@ -56,6 +56,8 @@ location = /__auth {
   proxy_set_header X-Forwarded-For $realip_remote_addr;
   # only read by Check setup, to warn when real_ip changes the address
   proxy_set_header X-Pinhole-Remote-Addr $remote_addr;
+  # each answer is about one visitor: never cached, even when the server caches
+  proxy_cache off;
 
   # if Nginx Pinhole is down or stuck, refuse after seconds, not after nginx's 60
   proxy_connect_timeout 5s;
@@ -74,6 +76,7 @@ location = /__pinhole_release {
   proxy_set_header Content-Length "";
   proxy_set_header X-Original-URI $request_uri;
   proxy_set_header X-Forwarded-For $realip_remote_addr;
+  proxy_cache off;
   proxy_pass http://nginx-pinhole:3000/release?jellyfin;
 }
 ```
@@ -97,6 +100,7 @@ For those who write their own configuration, or want to know what they pasted.
 | `proxy_set_header X-Original-Method $request_method;` | Passes on the method of the visitor's request. An [invite](invites.md) link is used only by the POST its **Release** button sends; opening the link, or a preview of it, is a GET and uses nothing. | Invites work the old way: the first request that opens the link uses it, which can be a chat app fetching a preview. Pinhole logs a warning each time. |
 | `proxy_set_header X-Forwarded-For $realip_remote_addr;` | Passes on the address of the connection: the visitor's public IP. This is the address Pinhole admits or refuses. See [Use `$realip_remote_addr`](#use-realip_remote_addr). | Missing: every request is refused. With `$remote_addr`: wherever nginx has `real_ip` settings, a client they trust can name any address in a header. With `$proxy_add_x_forwarded_for`: visitors who send the header themselves are refused. |
 | `proxy_set_header X-Pinhole-Remote-Addr $remote_addr;` | Passes on the address nginx's `real_ip` settings make of the connection. Only **Check setup** reads it, to warn when the two differ; it never decides anything. | Check setup cannot warn about `real_ip` settings. Nothing else changes. |
+| `proxy_cache off;` | Pinhole's answers are never cached, in this location or in the page location below. Each answer is about one visitor at one moment, and Pinhole marks every one `Cache-Control: no-store, private`; this line also covers a `proxy_cache` that the `server` or `http` block would otherwise pass down to these locations. | Harmless where nothing is cached. Where a `proxy_cache` is inherited, an answer that let one visitor in could be handed to the next one. |
 | `proxy_connect_timeout 5s;` | Gives up connecting to Pinhole after 5 seconds. | nginx waits its default of 60 seconds before refusing when Pinhole is down. |
 | `proxy_read_timeout 10s;` | Gives up waiting for Pinhole's answer after 10 seconds. | The same, when Pinhole is up but stuck. |
 | `proxy_pass http://nginx-pinhole:3000/verify?jellyfin;` | Sends the check to Pinhole. `nginx-pinhole:3000` is Pinhole's address as the proxy sees it, and `PORT`. `/verify` is the endpoint. The word after `?` is the **service name**: it selects the entry of that name under `"services"` in the policy file, with its keys, timeouts and its own list of admitted addresses. | A wrong address: everything is refused. A service name that is not in the policy file: everything is refused. No `?name`: the service called `default` is used. |
@@ -104,6 +108,8 @@ For those who write their own configuration, or want to know what they pasted.
 | `location = /__pinhole_release {` | The location that fetches the page. Like `/__auth`, its name only has to match the line above and not be a path the service uses. | nginx refuses the configuration. |
 | `auth_request off;` | The page request is not checked in its turn. | nginx asks `/__auth` about the page request, gets 401 again, and shows its plain error page. |
 | `proxy_pass http://nginx-pinhole:3000/release?jellyfin;` | Asks Pinhole for the page of the invite in the visitor's URL. `/release` only reads: it never lets anyone in or counts anything. Use the same address and service name as for `/verify`. | A guest sees an error page instead of the Release button. |
+
+nginx passes the visitor's own request headers on to `/__auth` as well, and Pinhole reads some of them: `User-Agent` (to tell link previews from guests) and the browser's `Sec-Fetch-Site`, `Sec-Fetch-Mode` and `Sec-Fetch-Dest`, which say whether a request opens a page or comes from another site ([What counts as a wrong key](how-it-works.md#what-counts-as-a-wrong-key)). Do not add `proxy_pass_request_headers off;` or `proxy_set_header` lines that clear them.
 
 Points that follow from this:
 
@@ -197,8 +203,12 @@ forward_auth http://nginx-pinhole:3000 {
   uri /verify?jellyfin
   method GET
   header_up X-Forwarded-For {http.request.remote.host}
-  header_up X-Original-URI {http.request.uri}
+  # the address as the visitor sent it, before any rewrite or handle_path
+  header_up X-Original-URI {http.request.orig_uri}
   header_up Content-Length ""
+  # forward auth passes on the visitor's own headers: these are not theirs to send
+  header_up -X-Original-Method
+  header_up -X-Pinhole-Remote-Addr
 
   # if Nginx Pinhole is stuck, refuse after seconds (Caddy already gives up connecting after 3s)
   transport http {
@@ -213,13 +223,37 @@ forward_auth http://nginx-pinhole:3000 {
 | `uri /verify?jellyfin` | The endpoint, and after the `?` the service name from the policy file. |
 | `method GET` | Pinhole only answers GET, whatever the visitor's own request was. |
 | `header_up X-Forwarded-For {http.request.remote.host}` | The visitor's IP address, exactly one. It replaces anything the visitor sent. |
-| `header_up X-Original-URI {http.request.uri}` | The URL the visitor asked for, where Pinhole finds the key. |
+| `header_up X-Original-URI {http.request.orig_uri}` | The URL the visitor asked for, where Pinhole finds the key. `orig_uri` is the URL as it came in, before any `rewrite`, `uri` or `handle_path` in the site block changed it. |
 | `header_up Content-Length ""` | The check carries no body, so it must not announce one. |
+| `header_up -X-Original-Method` | `forward_auth` passes the visitor's own headers on to Pinhole. Pinhole reads the method from `X-Original-Method` before `X-Forwarded-Method`, so one sent by the visitor is removed. |
+| `header_up -X-Pinhole-Remote-Addr` | The same for the header that only the nginx snippet sets, which Check setup reads. |
 | `response_header_timeout 10s` | Refuse after 10 seconds if Pinhole is stuck. |
 
 `{http.request.remote.host}` is always the address of the connection, whatever Caddy's `trusted_proxies` setting says. If Caddy sits behind another proxy or a CDN, that is the proxy's address, not the visitor's; the same caution applies as for nginx ([Behind a CDN](#behind-a-cdn)): trust only the CDN's ranges with `trusted_proxies` and `client_ip_headers CF-Connecting-IP`, and pass `{http.request.client_ip}` instead.
 
 Invites need nothing more in Caddy: `forward_auth` sends the visitor's method as `X-Forwarded-Method` by itself, and hands Pinhole's page with the **Release** button, and the redirect after it, straight to the visitor.
+
+## Docker and IPv6
+
+Pinhole admits addresses, so it has to see each visitor's own. One common setup hides them: a proxy in a Docker container, with its ports published (`-p 443:443`) on a host that has IPv6, while Docker's networks have only IPv4. Docker then hands IPv6 connections to its *userland proxy* (`docker-proxy`), which opens a new IPv4 connection to the container from the network's gateway, such as `172.18.0.1`. Every IPv6 visitor arrives with that one address:
+
+- one login, by anyone, lets every IPv6 visitor in;
+- the country rules do not apply to it, as it is a private address;
+- an `ipExclude` that covers private ranges lets every IPv6 visitor in without a key.
+
+IPv4 visitors usually keep their own address, so the fault is easy to miss until someone on mobile data, which is often IPv6, logs in.
+
+Pinhole warns about it in three places. **Check setup** fails "The address was the gateway of the proxy's own network" when the address it sees is the `.1` address of the network the proxy itself is on. The log has a `warn` line when that happens (once after a start, then at most once an hour). And every login with a key from a private address logs a `warn` line, as that is either a device at home or a hidden visitor.
+
+Fix it in one of these ways:
+
+- **Give the network IPv6**, so that Docker passes IPv6 connections on as they are: `enable_ipv6: true` and an IPv6 subnet on the proxy's network in the Compose file (for the default bridge, `"ipv6": true` and a `"fixed-cidr-v6"` subnet in `/etc/docker/daemon.json`).
+- **Turn the userland proxy off** with `"userland-proxy": false` in `/etc/docker/daemon.json` and restart Docker. IPv6 visitors then cannot reach a container without IPv6 at all, rather than arriving under the gateway's address.
+- **Run the proxy on the host's network** (`network_mode: host`), so that it sees every connection directly. Pinhole is then reached on the host's address, not by its container name: set `PROXY_UPSTREAM`.
+
+On **Unraid**, the same applies to a proxy container (such as Nginx Proxy Manager) in Bridge mode when the server has IPv6 (**Settings > Network Settings**, network protocol IPv4 + IPv6): either give Docker IPv6 as well, or put the proxy on a custom network (`br0`) with an address of its own, so that it sees visitors directly. Not tested on Unraid itself: run Check setup afterwards to be sure.
+
+After the change, run **Check setup** from a phone on mobile data with Wi-Fi off: the address must be the phone's.
 
 ## WebSockets and long streams
 
