@@ -11,17 +11,16 @@ COPY static ./static
 # No dependency needs an install script (none declares one in package-lock.json),
 # so none is allowed to run.
 RUN npm ci --omit=dev --ignore-scripts
-# the directory for STATE_FILE: it is made here because the final image has no
-# shell. World-writable, so that a named volume mounted there (it copies this
-# directory's owner and mode) is writable whatever `user:` the container runs
-# as, and sticky, as /tmp is, so that a user can only delete or rename its own
-# files in it. A bind mount does not copy it: see docs/installation.md.
-RUN mkdir /state && chmod 1777 /state
+# the directory for STATE_FILE: it is made here because the final image has no shell
+RUN mkdir /state
 
 FROM gcr.io/distroless/nodejs26-debian13:latest@sha256:f85ef9442fcc1358b379e2dd37e1514e08f02cf3df92bb3f87be946c05507b0b
 COPY --from=build /opt/nginx-pinhole /opt/nginx-pinhole
-# keeps the mode it was given above
-COPY --from=build --chown=65532:65532 /state /state
+# World-writable, so that a named volume mounted here (it copies this
+# directory's owner and mode) is writable whatever `user:` the container runs
+# as, and sticky, as /tmp is, so that a user can only delete or rename its own
+# files in it. A bind mount does not copy it: see docs/installation.md.
+COPY --from=build --chown=65532:65532 --chmod=1777 /state /state
 WORKDIR /opt/nginx-pinhole
 # The commit the image is built from, for the admin Status page:
 # `docker build --build-arg PINHOLE_COMMIT=$(git rev-parse HEAD) .`. Left empty,
