@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync, SQLInputValue, SQLOutputValue, StatementSync } from 'node:sqlite';
-import { isActivityKind, isSeverity, severityOf } from './activity.ts';
+import { FAILURE_KINDS, MAX_EVENTS, isActivityKind, isSeverity, severityOf } from './activity.ts';
 import type { ActivityEvent, ActivityKind, ActivityLog } from './activity.ts';
 import type { Whitelist, WhitelistEntry, WhitelistStore } from './context.ts';
 import {
@@ -706,7 +706,22 @@ export class Store {
     #loadActivity(): number {
         const { activity, lookup } = this.#options;
         if (!activity) return 0;
-        const read = this.#all('SELECT * FROM activity ORDER BY id DESC LIMIT ?', 500).reverse();
+        // The newest of the failures and the newest of everything else, as
+        // many of each as the feed holds: the feed keeps the others before
+        // failures, so a flood of failures since must not hide them.
+        const failures = FAILURE_KINDS.map(() => '?').join(', ');
+        const read = [
+            ...this.#all(
+                `SELECT * FROM activity WHERE kind NOT IN (${failures}) ORDER BY id DESC LIMIT ?`,
+                ...FAILURE_KINDS,
+                MAX_EVENTS,
+            ),
+            ...this.#all(
+                `SELECT * FROM activity WHERE kind IN (${failures}) ORDER BY id DESC LIMIT ?`,
+                ...FAILURE_KINDS,
+                MAX_EVENTS,
+            ),
+        ].sort((a, b) => num(a['at']) - num(b['at']) || num(a['id']) - num(b['id']));
         const all = read.map((row): Omit<ActivityEvent, 'seq'> => {
             const site = row['site'];
             const ip = row['ip'];
@@ -728,11 +743,9 @@ export class Store {
         const sound = all.map(eventIsSound);
         const rows = read.filter((_row, index) => sound[index]);
         const events = all.filter((_event, index) => sound[index]);
-        // the feed keeps the newest; the rows belong to those
         const restored = activity.restore(events);
-        const kept = rows.slice(-restored.length);
         restored.forEach((event, index) => {
-            const id = kept[index]?.['id'];
+            const id = rows[index]?.['id'];
             if (typeof id === 'number') this.#eventRows.set(event, id);
             if (event.kind !== 'login' || event.site === undefined || event.label === undefined) return;
             const keys = lookup?.(event.site)?.accessKeys ?? [];
@@ -1264,8 +1277,19 @@ export class Store {
         return num(this.#all('SELECT COUNT(*) AS rows FROM activity')[0]?.['rows']);
     }
 
-    // Keeps the newest `keep` rows of the activity feed; returns how many are left.
+    // Keeps `keep` rows of the activity feed; returns how many are left.
+    // The oldest failures go first (never the newest row, as in the feed);
+    // other events only when no failures are left.
     #trimActivity(keep: number): number {
+        const excess = this.#countActivity() - keep;
+        if (excess <= 0) return keep + excess;
+        const failures = FAILURE_KINDS.map(() => '?').join(', ');
+        this.#run(
+            `DELETE FROM activity WHERE id IN (SELECT id FROM activity WHERE kind IN (${failures})
+                AND id < (SELECT MAX(id) FROM activity) ORDER BY id LIMIT ?)`,
+            ...FAILURE_KINDS,
+            excess,
+        );
         this.#run('DELETE FROM activity WHERE id <= (SELECT id FROM activity ORDER BY id DESC LIMIT 1 OFFSET ?)', keep);
         return this.#countActivity();
     }

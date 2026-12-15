@@ -77,7 +77,7 @@ wget -O /boot/config/plugins/dockerMan/templates-user/my-nginx-pinhole.xml \
   https://raw.githubusercontent.com/juanjsebgarcia/nginx-pinhole/master/unraid/nginx-pinhole.xml
 ```
 
-Go to **Docker**, **Add Container**, and choose `nginx-pinhole` under **Template**. Set **Network Type** to the custom Docker network Nginx Proxy Manager is on, and an **Admin password** of at least 12 characters. Then **Apply**. Detail: [Installation](docs/installation.md#unraid).
+Go to **Docker**, **Add Container**, and choose `nginx-pinhole` under **Template**. Set **Network Type** to the custom Docker network Nginx Proxy Manager is on, and an **Admin password** of at least 12 characters that is not a common one. Then **Apply**. Detail: [Installation](docs/installation.md#unraid).
 
 ### 3. Paste the snippet from the Setup page
 

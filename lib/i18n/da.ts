@@ -280,8 +280,11 @@ export const da: Messages = {
     'event.inviteRelinked': 'Der blev udstedt et nyt link til invitationen {b}{label}{/b} på {site}',
     'event.failedAttempt': 'En forkert nøgle eller kode blev prøvet på {site} fra {ip}',
     'event.adminLoginFailed': 'En forkert adminadgangskode blev prøvet fra {ip}',
+    'event.failedAttemptMany': 'Forkerte nøgler eller koder blev prøvet på {site} fra mange adresser',
+    'event.adminLoginFailedMany': 'Forkerte adminadgangskoder blev prøvet fra mange adresser',
     'event.lockout': '{ip} gættede forkert for mange gange på {site} og er spærret for login i et stykke tid',
-    'event.adminLockout': '{ip} gav for mange forkerte adminadgangskoder: flere forkerte besvares langsomt',
+    'event.adminLockout':
+        '{ip} gav for mange forkerte adminadgangskoder: flere adgangskoder derfra kontrolleres først efter en forsinkelse',
     'event.testAlertOk': 'Testalarm sendt til {host}: OK',
     'event.testAlertFailed': 'Testalarm sendt til {host}: mislykkedes',
     'event.times': { one: '({count} gang)', other: '({count} gange)' },
@@ -695,7 +698,7 @@ export const da: Messages = {
     },
     'status.check.lockout.title': 'Spærring efter forkerte gæt',
     'status.check.lockout.detail':
-        '{limit} forkerte nøgler, koder eller invitationslinks fra én adresse inden for {minutes} minutter spærrer adressen for login i resten af de {minutes} minutter; med IPv6 spærres et helt /56 eller /48, når flere af dets adresser er spærret. Mange forkerte gæt på én tjeneste fra mange adresser får den til kun at se på ét loginforsøg med få sekunders mellemrum. Efter {limit} forkerte adminadgangskoder besvares hver yderligere forkert langsomt; den rigtige adgangskode virker altid. Disse tal er faste.',
+        '{limit} forkerte nøgler, koder eller invitationslinks fra én adresse inden for {minutes} minutter spærrer adressen for login i resten af de {minutes} minutter; med IPv6 spærres et helt /56 eller /48, når flere af dets adresser er spærret. Mange forkerte gæt på én tjeneste fra mange adresser får den til kun at se på ét loginforsøg med få sekunders mellemrum. Efter {limit} forkerte adminadgangskoder fra én adresse kontrolleres hver yderligere adgangskode derfra, også den rigtige, først efter en forsinkelse; en adresse uden forkerte adgangskoder venter aldrig. Disse tal er faste.',
     'unsaved.title': 'Ikke gemt',
     'unsaved.body':
         'Det har taget effekt, men kunne ikke gemmes i tilstandsfilen, så en genstart af {product} ville gøre det om. Loggen siger hvorfor. Gør det igen, når siden Status ikke længere siger, at den seneste skrivning mislykkedes.',

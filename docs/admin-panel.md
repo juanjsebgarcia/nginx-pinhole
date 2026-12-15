@@ -14,7 +14,21 @@ It is off unless both `ADMIN_PORT` and `ADMIN_PASSWORD` are set. It is served on
       - ADMIN_PASSWORD=replace-with-a-long-password
 ```
 
-Browse to `http://<host>:<ADMIN_PORT>/` and sign in as user `admin`. The right password always works. After 10 wrong passwords in 10 minutes from one address, each further wrong one from it is answered only after a delay: 1 second, doubling each time up to 30 seconds. After 100 wrong passwords from all addresses together, every wrong one waits at least 5 seconds. The tenth raises the [`admin_lockout` alert](alerts.md).
+Browse to `http://<host>:<ADMIN_PORT>/` and sign in as user `admin`.
+
+The password must have at least 12 characters, not counting spaces at either end, and must not be one of the commonest passwords or a simple run such as `abcdefghijkl` or `123456789012`; Pinhole refuses to start otherwise. A long random one is best: `openssl rand -base64 18` makes one.
+
+Guessing is slowed down per address (IPv6: per /64):
+
+- An address that has given no wrong password in the last 10 minutes has its password checked at once. A guesser elsewhere cannot hold you up.
+- After 10 wrong passwords in 10 minutes from one address, every further password from it, the right one too, is checked only after a delay: 1 second, doubling after each further wrong one, up to 30 seconds. Because the delay comes before the check, the answer to the right password takes as long as the answer to a wrong one, and giving up early tells a guesser nothing. The tenth raises the [`admin_lockout` alert](alerts.md). The delays end 10 minutes after that address's first wrong password.
+- With IPv6, a whole /56 or /48 is delayed in the same way once several of its /64s have given 10 wrong passwords.
+- After 100 wrong passwords from all addresses together within 10 minutes, every address that has given a wrong one waits at least 5 seconds before each check.
+- At most 2 passwords from one address, and 32 from all together, wait at a time. Any more are answered `429 Too Many Requests` at once, without being checked. The admin port holds at most 64 connections open, so that guessing cannot take what `/verify` needs.
+
+If the admin panel is behind your reverse proxy, every request comes from the proxy's address, so a guesser who can reach it delays you as well. Keep it reachable from your own addresses only (see [Reaching the admin panel](installation.md#reaching-the-admin-panel)).
+
+Set `ADMIN_HOSTNAMES` to the names (or addresses) you open the panel by, comma-separated, to have it refuse any other `Host` with `421 Misdirected Request` before asking for the password: then a web page that points a name of its own at your server's address (DNS rebinding) cannot show the panel's sign-in prompt under that name. For example `ADMIN_HOSTNAMES=pinhole.lan,192.168.1.10`. Unset, any name is answered.
 
 The password is sent with HTTP Basic authentication, which is only as private as the connection. Reach the admin port on your own network, over a VPN or an SSH tunnel, or put it behind your reverse proxy with TLS. Never forward it on your router.
 
@@ -70,7 +84,7 @@ Keys are only listed when the policy is in a config file.
 
 ### Activity
 
-Logins, logouts, kicks, invites made, opened, refused and revoked, wrong keys or codes, lockouts, wrong admin passwords and test alerts. It is fed by the same calls that raise the [alerts](alerts.md), so the two agree. Repeats of the same failure within a minute count as one line.
+Logins, logouts, kicks, invites made, opened, refused and revoked, wrong keys or codes, lockouts, wrong admin passwords and test alerts. It is fed by the same calls that raise the [alerts](alerts.md), so the two agree. Failures from one address (IPv6: its /64) count as one line for as long as they keep coming less than a minute apart. Beyond 20 new lines of failures a minute, failures from further addresses are counted on one line per kind that names no address ("from many addresses"). When the feed is full, failures are dropped first, so a flood of them never pushes out a login, a kick, an invite or an alert. The state database does the same at its limit of 50 000 events.
 
 ### Status
 
@@ -88,7 +102,7 @@ Read-only, apart from the **Send test alert** and **Reset traffic data** buttons
 
 The security checklist covers:
 
-- The admin password has at least 12 characters.
+- The admin password has at least 12 characters (not counting spaces at either end).
 - The admin panel listens on a loopback or private address. Inside a container it listens on every interface, and Pinhole cannot see how the port is published, so there this line is a Note: it is fine as long as the port is not published to the internet. Outside a container, listening on every interface is a Check.
 - The policy does not come from `LEGACY_HEADERS`.
 - The state database has permissions `0600`.

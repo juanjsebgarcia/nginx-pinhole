@@ -286,9 +286,11 @@ export const de: Messages = {
     'event.inviteRelinked': 'Für die Einladung {b}{label}{/b} für {site} wurde ein neuer Link ausgestellt',
     'event.failedAttempt': 'Bei {site} wurde von {ip} aus ein falscher Schlüssel oder Code versucht',
     'event.adminLoginFailed': 'Von {ip} aus wurde ein falsches Admin-Passwort versucht',
+    'event.failedAttemptMany': 'Bei {site} wurden von vielen Adressen aus falsche Schlüssel oder Codes versucht',
+    'event.adminLoginFailedMany': 'Von vielen Adressen aus wurden falsche Admin-Passwörter versucht',
     'event.lockout': '{ip} hat bei {site} zu oft falsch geraten und ist vorübergehend für die Anmeldung gesperrt',
     'event.adminLockout':
-        '{ip} hat zu viele falsche Admin-Passwörter eingegeben: weitere falsche werden verzögert beantwortet',
+        '{ip} hat zu viele falsche Admin-Passwörter eingegeben: weitere Passwörter von dort werden erst nach einer Verzögerung geprüft',
     'event.testAlertOk': 'Testalarm an {host} gesendet: OK',
     'event.testAlertFailed': 'Testalarm an {host} gesendet: fehlgeschlagen',
     'event.times': { one: '({count} Mal)', other: '({count} Mal)' },
@@ -710,7 +712,7 @@ export const de: Messages = {
     },
     'status.check.lockout.title': 'Sperre nach falschen Versuchen',
     'status.check.lockout.detail':
-        '{limit} falsche Schlüssel, Codes oder Einladungslinks von einer Adresse innerhalb von {minutes} Minuten sperren sie für den Rest dieser {minutes} Minuten für die Anmeldung; bei IPv6 wird ein ganzes /56 oder /48 gesperrt, sobald mehrere seiner Adressen gesperrt sind. Viele falsche Versuche bei einem Dienst von vielen Adressen führen dazu, dass er nur noch alle paar Sekunden einen Anmeldeversuch prüft. Nach {limit} falschen Admin-Passwörtern wird jedes weitere falsche verzögert beantwortet; das richtige Passwort funktioniert immer. Diese Zahlen sind fest.',
+        '{limit} falsche Schlüssel, Codes oder Einladungslinks von einer Adresse innerhalb von {minutes} Minuten sperren sie für den Rest dieser {minutes} Minuten für die Anmeldung; bei IPv6 wird ein ganzes /56 oder /48 gesperrt, sobald mehrere seiner Adressen gesperrt sind. Viele falsche Versuche bei einem Dienst von vielen Adressen führen dazu, dass er nur noch alle paar Sekunden einen Anmeldeversuch prüft. Nach {limit} falschen Admin-Passwörtern von einer Adresse wird jedes weitere Passwort von dort, auch das richtige, erst nach einer Verzögerung geprüft; eine Adresse ohne falsche Passwörter wartet nie. Diese Zahlen sind fest.',
     'unsaved.title': 'Nicht gespeichert',
     'unsaved.body':
         'Die Änderung ist wirksam, konnte aber nicht in der Zustandsdatei gespeichert werden; ein Neustart von {product} würde sie rückgängig machen. Im Log steht der Grund. Sobald die Seite Status nicht mehr meldet, dass der letzte Schreibvorgang fehlgeschlagen ist, führen Sie sie erneut aus.',

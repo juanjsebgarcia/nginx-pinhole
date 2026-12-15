@@ -1,6 +1,6 @@
 import { FAILURE_LIMIT, FAILURE_WINDOW_MS } from './alerts.ts';
 import type { Alerter } from './alerts.ts';
-import { Throttle } from './throttle.ts';
+import { Throttle, bucketOf } from './throttle.ts';
 import type { Clock } from './time.ts';
 
 // The feed on the admin "Activity" page: what happened, newest first. It is
@@ -13,6 +13,11 @@ import type { Clock } from './time.ts';
 export const MAX_EVENTS = 500;
 // repeats of the same failure within this time are one event with a count
 const COALESCE_MS = 60 * 1000;
+// At most this many new lines of failures start per COALESCE_MS. Beyond it,
+// failures from addresses that have no line of their own yet are counted on
+// one line per kind and site, without an address, so that guessing from many
+// addresses cannot fill the feed.
+export const MAX_FAILURE_LINES = 20;
 const MAX_TEXT = 80;
 // last logins are remembered per configured key; this only bounds a bad caller
 const MAX_KEY_USES = 10000;
@@ -80,7 +85,17 @@ export const severityOf = (kind: ActivityKind): Severity => SEVERITY[kind];
 const SEVERITIES: readonly string[] = ['info', 'notice', 'warning', 'alert'];
 export const isSeverity = (value: string): value is Severity => SEVERITIES.includes(value);
 
-const COALESCED: readonly ActivityKind[] = ['failed_attempt', 'admin_login_failed'];
+// The failures: anyone can cause them, as many as they like. They are merged
+// per address (IPv6 by /64) while they keep coming, limited in how many new
+// lines they start, and are the first to go when the feed is full, so that a
+// flood of them never pushes out a login, a kick, an invite or an alert.
+export const FAILURE_KINDS: readonly ActivityKind[] = ['failed_attempt', 'admin_login_failed'];
+export const isFailure = (kind: string): boolean => (FAILURE_KINDS as readonly string[]).includes(kind);
+
+// The line a failure is counted on: one per kind, site and address, and one
+// without an address (the summary of many).
+const lineOf = (event: { kind: ActivityKind; site?: string | undefined; ip?: string | undefined }): string =>
+    `${event.kind}\0${event.site ?? ''}\0${event.ip === undefined ? '*' : bucketOf(event.ip)}`;
 
 const cut = (value: string | undefined): string | undefined => value?.slice(0, MAX_TEXT);
 
@@ -92,6 +107,10 @@ export class ActivityLog {
     readonly #max: number;
     readonly #events: ActivityEvent[] = [];
     readonly #keyUse = new Map<string, number>();
+    // the line each failure is being counted on, while it is recent
+    readonly #failureLines = new Map<string, ActivityEvent>();
+    #linesSince = -Infinity;
+    #newLines = 0;
     #seq = 0;
     // told about every event that is added, and again when a repeat is counted on it
     onChange: ((event: ActivityEvent) => void) | undefined;
@@ -103,25 +122,35 @@ export class ActivityLog {
 
     add(event: NewActivity): void {
         const at = this.#now();
-        const last = this.#events.at(-1);
-        if (
-            last &&
-            COALESCED.includes(event.kind) &&
-            last.kind === event.kind &&
-            last.site === event.site &&
-            last.ip === event.ip &&
-            at - last.at < COALESCE_MS
-        ) {
-            last.count++;
-            last.at = at;
-            last.seq = ++this.#seq;
-            this.onChange?.(last);
-            return;
+        let summary = false;
+        if (isFailure(event.kind)) {
+            let line = this.#recentLine(lineOf(event), at);
+            if (!line) {
+                if (at - this.#linesSince >= COALESCE_MS || at < this.#linesSince) this.#newWindow(at);
+                if (this.#newLines >= MAX_FAILURE_LINES) {
+                    summary = true;
+                    line = this.#recentLine(lineOf({ kind: event.kind, site: event.site }), at);
+                }
+            }
+            if (line) {
+                line.count++;
+                line.at = at;
+                line.seq = ++this.#seq;
+                // the line moves up to where it happened last
+                if (this.#events.at(-1) !== line) {
+                    const index = this.#events.lastIndexOf(line);
+                    if (index !== -1) this.#events.splice(index, 1);
+                    this.#events.push(line);
+                }
+                this.onChange?.(line);
+                return;
+            }
+            if (!summary) this.#newLines++;
         }
         const site = cut(event.site);
-        const ip = cut(event.ip);
+        const ip = summary ? undefined : cut(event.ip);
         const label = cut(event.label);
-        const country = cut(event.country);
+        const country = summary ? undefined : cut(event.country);
         const added: ActivityEvent = {
             seq: ++this.#seq,
             at,
@@ -134,17 +163,51 @@ export class ActivityLog {
             count: 1,
         };
         this.#events.push(added);
-        while (this.#events.length > this.#max) this.#events.shift();
+        if (isFailure(added.kind)) this.#failureLines.set(lineOf(added), added);
+        this.#trim();
         this.onChange?.(added);
     }
 
-    // Puts back the events of an earlier run, oldest first, as they were. It
-    // returns them as they are now held, so that a repeat counted on the last
-    // one can be told to whoever keeps them.
+    // The line a failure of `line` is still counted on, if any.
+    #recentLine(line: string, at: number): ActivityEvent | undefined {
+        const found = this.#failureLines.get(line);
+        if (found && at - found.at < COALESCE_MS && at >= found.at) return found;
+        if (found) this.#failureLines.delete(line);
+        return undefined;
+    }
+
+    // A new minute for counting new lines; the lines that have ended are forgotten.
+    #newWindow(at: number): void {
+        this.#linesSince = at;
+        this.#newLines = 0;
+        for (const [line, event] of this.#failureLines) {
+            if (at - event.at >= COALESCE_MS || at < event.at) this.#failureLines.delete(line);
+        }
+    }
+
+    // Keeps the feed within its size: the oldest failure goes first, and
+    // other events only when there are no failures left in it. The newest
+    // event always stays, so that a failure in a feed with no others still
+    // shows (at the cost of one older event, once).
+    #trim(): void {
+        while (this.#events.length > this.#max) {
+            const index = this.#events.findIndex(
+                (event, position) => isFailure(event.kind) && position < this.#events.length - 1,
+            );
+            const [gone] = this.#events.splice(index === -1 ? 0 : index, 1);
+            if (gone && this.#failureLines.get(lineOf(gone)) === gone) this.#failureLines.delete(lineOf(gone));
+        }
+    }
+
+    // Puts back the events of an earlier run, oldest first, as they were; when
+    // there are more than the feed holds, failures are left out first. It
+    // returns each of them as it is now held, in the order given, so that a
+    // repeat counted on one can be told to whoever keeps them.
     restore(events: readonly Omit<ActivityEvent, 'seq'>[]): ActivityEvent[] {
-        const restored = events.slice(-this.#max).map((event) => ({ ...event, seq: ++this.#seq }));
+        const restored = events.map((event) => ({ ...event, seq: ++this.#seq }));
         this.#events.push(...restored);
-        while (this.#events.length > this.#max) this.#events.shift();
+        for (const event of restored) if (isFailure(event.kind)) this.#failureLines.set(lineOf(event), event);
+        this.#trim();
         return restored;
     }
 

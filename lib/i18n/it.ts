@@ -283,9 +283,11 @@ export const it: Messages = {
     'event.inviteRelinked': "Nuovo link emesso per l'invito {b}{label}{/b} su {site}",
     'event.failedAttempt': 'Tentativo con una chiave o un codice errato su {site} da {ip}',
     'event.adminLoginFailed': 'Tentativo con una password di amministrazione errata da {ip}',
+    'event.failedAttemptMany': 'Tentativi con chiavi o codici errati su {site} da molti indirizzi',
+    'event.adminLoginFailedMany': 'Tentativi con password di amministrazione errate da molti indirizzi',
     'event.lockout': "{ip} ha fatto troppi tentativi errati su {site} e per un po' non può effettuare il login",
     'event.adminLockout':
-        '{ip} ha inserito troppe password di amministrazione errate: alle successive errate si risponde con ritardo',
+        '{ip} ha inserito troppe password di amministrazione errate: le successive da lì vengono controllate solo dopo un ritardo',
     'event.testAlertOk': 'Notifica di prova inviata a {host}: OK',
     'event.testAlertFailed': 'Notifica di prova inviata a {host}: non riuscita',
     'event.times': plural('({count} volta)', '({count} volte)'),
@@ -701,7 +703,7 @@ export const it: Messages = {
     ),
     'status.check.lockout.title': 'Blocco dopo tentativi errati',
     'status.check.lockout.detail':
-        '{limit} chiavi, codici o link di invito errati da uno stesso indirizzo in {minutes} minuti gli impediscono il login per il resto di quei {minutes} minuti; con IPv6 si blocca un intero /56 o /48 quando lo sono già diversi suoi indirizzi. Molti tentativi errati su un servizio da molti indirizzi fanno sì che esamini un solo tentativo di login ogni pochi secondi. Dopo {limit} password di amministrazione errate, a ogni ulteriore password errata si risponde con ritardo; la password giusta funziona sempre. Questi valori sono fissi.',
+        '{limit} chiavi, codici o link di invito errati da uno stesso indirizzo in {minutes} minuti gli impediscono il login per il resto di quei {minutes} minuti; con IPv6 si blocca un intero /56 o /48 quando lo sono già diversi suoi indirizzi. Molti tentativi errati su un servizio da molti indirizzi fanno sì che esamini un solo tentativo di login ogni pochi secondi. Dopo {limit} password di amministrazione errate da uno stesso indirizzo, ogni ulteriore password da lì, anche quella giusta, viene controllata solo dopo un ritardo; un indirizzo senza password errate non aspetta mai. Questi valori sono fissi.',
     'unsaved.title': 'Non salvato',
     'unsaved.body':
         "La modifica è attiva, ma non è stato possibile salvarla nel file di stato, quindi un riavvio di {product} la annullerebbe. Il log ne indica il motivo. Quando la pagina Stato non segnala più che l'ultima scrittura non è riuscita, ripetila.",

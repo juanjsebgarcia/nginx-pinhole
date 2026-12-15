@@ -6,6 +6,8 @@ import { readAlertSettings } from './alerts.ts';
 import type { AlertSettings } from './alerts.ts';
 import { readTrafficSettings } from './traffic.ts';
 import type { TrafficSettings } from './traffic.ts';
+import { normaliseIP } from './ip.ts';
+import { weakPasswordReason } from './passwords.ts';
 import { hasPlaceholder, isPlaceholder } from './placeholders.ts';
 import { parseProxyUpstream } from './snippets.ts';
 import type { Clock } from './time.ts';
@@ -25,6 +27,8 @@ export interface AdminSettings {
     theme: Theme;
     // the language for a browser that asks for none of ours
     language: Locale;
+    // the Host names the admin pages answer to (ADMIN_HOSTNAMES); null: any
+    hostnames: string[] | null;
 }
 
 export interface Settings {
@@ -144,12 +148,19 @@ const readAdminSettings = (env: Env, port: number, host: string): AdminSettings 
     if (parsedPort === port) {
         throw new Error('ADMIN_PORT must differ from PORT.');
     }
-    if (password.length < MIN_ADMIN_PASSWORD) {
+    // spaces at either end are not counted: twelve spaces are no password
+    if (password.trim().length < MIN_ADMIN_PASSWORD) {
         throw new Error(
-            `ADMIN_PASSWORD must be at least ${MIN_ADMIN_PASSWORD} characters. Set both ADMIN_PORT and ADMIN_PASSWORD to enable the admin pages, or neither.`,
+            `ADMIN_PASSWORD must be at least ${MIN_ADMIN_PASSWORD} characters, not counting spaces at either end. Set both ADMIN_PORT and ADMIN_PASSWORD to enable the admin pages, or neither.`,
         );
     }
     if (isPlaceholder(password)) throw new Error(`ADMIN_PASSWORD ${EXAMPLE}`);
+    const weak = weakPasswordReason(password);
+    if (weak !== undefined) {
+        throw new Error(
+            `ADMIN_PASSWORD is too easy to guess: ${weak}. Make a long random one, for example with: openssl rand -base64 18`,
+        );
+    }
     const theme = (env['ADMIN_THEME'] ?? '').trim().toLowerCase() || 'auto';
     if (!isTheme(theme)) {
         throw new Error(`ADMIN_THEME must be one of ${THEMES.map((t) => t.value).join(', ')}.`);
@@ -160,7 +171,46 @@ const readAdminSettings = (env: Env, port: number, host: string): AdminSettings 
     if (language === undefined) {
         throw new Error(`ADMIN_LANGUAGE must be one of ${LOCALES.map((locale) => locale.tag).join(', ')}.`);
     }
-    return { port: parsedPort, host: env['ADMIN_HOST'] ?? host, password, theme, language };
+    return {
+        port: parsedPort,
+        host: env['ADMIN_HOST'] ?? host,
+        password,
+        theme,
+        language,
+        hostnames: readAdminHostnames(env['ADMIN_HOSTNAMES'] ?? ''),
+    };
+};
+
+// ADMIN_HOSTNAMES: the names (or addresses) the admin pages may be reached
+// by, compared with the Host header without its port. Unset: any.
+const readAdminHostnames = (value: string): string[] | null => {
+    const items = value
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean);
+    if (items.length === 0) return null;
+    return items.map((item) => {
+        const name = adminHostname(item);
+        if (name === undefined) {
+            throw new Error(
+                `ADMIN_HOSTNAMES: "${item}" is not a host name or an IP address. Give a comma-separated list of the names you open the admin pages by, without "http://" or a port, for example: ADMIN_HOSTNAMES=pinhole.lan,192.168.1.10`,
+            );
+        }
+        return name;
+    });
+};
+
+const HOSTNAME = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
+
+// A host name or an IP address as the admin pages compare it: lower case,
+// without a final dot or the brackets of an IPv6 address. Undefined when it
+// is neither; a port is not part of it.
+export const adminHostname = (value: string): string | undefined => {
+    const text = value.trim().toLowerCase().replace(/\.$/, '');
+    const bare = text.startsWith('[') && text.endsWith(']') ? text.slice(1, -1) : text;
+    const ip = normaliseIP(bare);
+    if (ip !== null) return ip;
+    return HOSTNAME.test(text) ? text : undefined;
 };
 
 // The end of the message for a secret that is an example value or a reminder
