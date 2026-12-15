@@ -264,8 +264,10 @@ export const zhHans: Messages = {
     'event.inviteRelinked': '已为 {site} 的邀请 {b}{label}{/b} 签发新链接',
     'event.failedAttempt': '{ip} 在 {site} 尝试了错误的密钥或验证码',
     'event.adminLoginFailed': '{ip} 尝试了错误的管理密码',
+    'event.failedAttemptMany': '许多地址在 {site} 尝试了错误的密钥或验证码',
+    'event.adminLoginFailedMany': '许多地址尝试了错误的管理密码',
     'event.lockout': '{ip} 在 {site} 猜错次数过多，已被锁定，暂时无法登录',
-    'event.adminLockout': '{ip} 输错管理密码次数过多：之后输错的密码将延迟答复',
+    'event.adminLockout': '{ip} 输错管理密码次数过多：该地址之后的密码都要等待一段时间才会检查',
     'event.testAlertOk': '已向 {host} 发送测试告警：成功',
     'event.testAlertFailed': '已向 {host} 发送测试告警：失败',
     'event.times': { other: '（{count} 次）' },
@@ -632,7 +634,7 @@ export const zhHans: Messages = {
     },
     'status.check.lockout.title': '猜错后锁定',
     'status.check.lockout.detail':
-        '同一地址在 {minutes} 分钟内输错 {limit} 次密钥、验证码或邀请链接，就会在这 {minutes} 分钟的剩余时间内被锁定，无法登录；对于 IPv6，当一个 /56 或 /48 中有多个地址被锁定时，整个网段都会被锁定。许多地址在同一服务上反复输错时，该服务每隔几秒只处理一次登录尝试。管理密码输错 {limit} 次后，之后每次输错都会延迟答复；正确的密码始终有效。这些数值是固定的。',
+        '同一地址在 {minutes} 分钟内输错 {limit} 次密钥、验证码或邀请链接，就会在这 {minutes} 分钟的剩余时间内被锁定，无法登录；对于 IPv6，当一个 /56 或 /48 中有多个地址被锁定时，整个网段都会被锁定。许多地址在同一服务上反复输错时，该服务每隔几秒只处理一次登录尝试。同一地址输错管理密码 {limit} 次后，该地址之后的每个密码（包括正确的）都要等待一段时间才会检查；没有输错过的地址从不需要等待。这些数值是固定的。',
     'unsaved.title': '未保存',
     'unsaved.body':
         '更改已生效，但无法保存到状态文件中，因此重启 {product} 会撤销它。原因见日志。等状态页面不再显示最近一次写入失败后，请再操作一次。',

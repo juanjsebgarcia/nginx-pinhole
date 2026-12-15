@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import type { IncomingMessage } from 'node:http';
-import { AdminGuard, adminAuth } from '../middleware/admin_auth.ts';
+import { AdminGuard, MAX_WAITING, adminAuth } from '../middleware/admin_auth.ts';
 import { adminDelete } from '../middleware/admin_delete.ts';
 import {
     CREATE_ROUTE,
@@ -82,6 +82,7 @@ import { StructLogger } from './structLogger.ts';
 import { newGuessGuard } from './guesses.ts';
 import { randomToken, tokenChecker } from './tokens.ts';
 import { createTOTP } from './totp.ts';
+import { adminHostname } from './settings.ts';
 
 const countryOf = createCountryLookup(fs.readFileSync('./dbip-country-lite.mmdb'));
 
@@ -108,6 +109,12 @@ export const VERIFY_HEADERS: Readonly<Record<string, string>> = {
     'Cache-Control': NO_STORE,
 };
 
+// The most connections the admin port holds open at once. A password that
+// waits (middleware/admin_auth.ts) holds its connection; this bounds what
+// guessing can take of the process's file descriptors, which /verify needs,
+// and leaves room beyond the waiting ones for the owner.
+export const ADMIN_MAX_CONNECTIONS = 2 * MAX_WAITING;
+
 // The verify app, with the admin app (when there is one) attached.
 // `persistence` is the state database: the caller starts its saving.
 export type App = AppRouter & { admin?: AppRouter; persistence: Store };
@@ -123,7 +130,8 @@ export type App = AppRouter & { admin?: AppRouter; persistence: Store };
 // knows (lib/status.ts). `proxy` is what is known about how the proxy reaches
 // Nginx Pinhole, for the snippets the admin pages offer (lib/snippets.ts). `stateFile` is
 // where the state database is kept (lib/store.ts); without it the database is
-// in memory and a restart loses everything.
+// in memory and a restart loses everything. `adminHostnames`, when given, are
+// the only Host names the admin port answers to (ADMIN_HOSTNAMES).
 export const createApp = (
     logLevel: string,
     policyProvider: PolicyProvider,
@@ -136,6 +144,7 @@ export const createApp = (
     statusInfo: StatusInfo = {},
     proxy: ProxyFacts = DEFAULT_PROXY_FACTS,
     defaultLanguage: Locale = DEFAULT_LOCALE,
+    adminHostnames: readonly string[] | null = null,
 ): App => {
     const startedAt = now();
     const whitelistStore: WhitelistStore = new Map();
@@ -370,12 +379,27 @@ export const createApp = (
             status: {
                 info: statusInfo,
                 startedAt,
-                passwordLength: adminPassword.length,
+                passwordLength: adminPassword.trim().length,
                 geoipMonth: readGeoipMonth(),
             },
         };
 
+        admin.server.maxConnections = ADMIN_MAX_CONNECTIONS;
         addCommonHandlers(admin);
+        // Before the password is asked for: a page of another site that a
+        // name of its own has been pointed at this address (DNS rebinding)
+        // gets no admin sign-in prompt to show under that name.
+        if (adminHostnames) {
+            admin.use(null, (req, res) => {
+                const host = req.headers.host ?? '';
+                const name = host === '' ? undefined : adminHostname(new URL(`http://${host}`).hostname);
+                if (name !== undefined && adminHostnames.includes(name)) return;
+                res.locals.logger.addMeta('host', host.slice(0, 100), true);
+                res.locals.logger.info('Admin request for a host name not in ADMIN_HOSTNAMES.');
+                res.statusCode = 421;
+                res.end('MISDIRECTED REQUEST');
+            });
+        }
         admin.use(null, rejectOtherMethods({ post: postRoutes }));
         admin.use(null, adminAuth(tokenChecker(adminPassword), new AdminGuard(now), activity));
         admin.use(null, adoptCookies(ctx));

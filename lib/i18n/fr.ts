@@ -284,10 +284,13 @@ export const fr: Messages = {
     'event.inviteRelinked': "Nouveau lien émis pour l'invitation {b}{label}{/b} sur {site}",
     'event.failedAttempt': 'Une clé ou un code erroné a été essayé sur {site} depuis {ip}',
     'event.adminLoginFailed': "Un mot de passe d'administration erroné a été essayé depuis {ip}",
+    'event.failedAttemptMany': 'Des clés ou des codes erronés ont été essayés sur {site} depuis de nombreuses adresses',
+    'event.adminLoginFailedMany':
+        "Des mots de passe d'administration erronés ont été essayés depuis de nombreuses adresses",
     'event.lockout':
         '{ip} a fait trop de tentatives erronées sur {site} et ne peut plus se connecter pendant un moment',
     'event.adminLockout':
-        "{ip} a saisi trop de mots de passe d'administration erronés : les suivants erronés sont répondus avec un délai",
+        "{ip} a saisi trop de mots de passe d'administration erronés : les suivants venant de cette adresse ne sont vérifiés qu'après un délai",
     'event.testAlertOk': 'Alerte de test envoyée à {host} : OK',
     'event.testAlertFailed': 'Alerte de test envoyée à {host} : échec',
     'event.times': plural('({count} fois)', '({count} fois)'),
@@ -702,7 +705,7 @@ export const fr: Messages = {
     ),
     'status.check.lockout.title': 'Blocage après des tentatives erronées',
     'status.check.lockout.detail':
-        "{limit} clés, codes ou liens d'invitation erronés depuis une même adresse en {minutes} minutes lui interdisent toute connexion pour le reste de ces {minutes} minutes ; en IPv6, tout un /56 ou /48 est bloqué dès que plusieurs de ses adresses le sont. De nombreux essais erronés sur un service depuis de nombreuses adresses font qu'il n'examine plus qu'une tentative de connexion toutes les quelques secondes. Après {limit} mots de passe d'administration erronés, chaque nouveau mot de passe erroné reçoit sa réponse avec un délai ; le bon mot de passe fonctionne toujours. Ces valeurs sont fixes.",
+        "{limit} clés, codes ou liens d'invitation erronés depuis une même adresse en {minutes} minutes lui interdisent toute connexion pour le reste de ces {minutes} minutes ; en IPv6, tout un /56 ou /48 est bloqué dès que plusieurs de ses adresses le sont. De nombreux essais erronés sur un service depuis de nombreuses adresses font qu'il n'examine plus qu'une tentative de connexion toutes les quelques secondes. Après {limit} mots de passe d'administration erronés depuis une adresse, chaque nouveau mot de passe venant d'elle, même le bon, n'est vérifié qu'après un délai ; une adresse sans mot de passe erroné n'attend jamais. Ces valeurs sont fixes.",
     'unsaved.title': 'Non enregistré',
     'unsaved.body':
         "La modification a pris effet, mais n'a pas pu être enregistrée dans le fichier d'état : un redémarrage de {product} l'annulerait. Le journal en donne la raison. Quand la page Statut n'indique plus que la dernière écriture a échoué, refaites-la.",

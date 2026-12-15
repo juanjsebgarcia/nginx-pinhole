@@ -285,9 +285,11 @@ export const nl: Messages = {
     'event.inviteRelinked': 'Er is een nieuwe link uitgegeven voor uitnodiging {b}{label}{/b} op {site}',
     'event.failedAttempt': 'Op {site} is vanaf {ip} een verkeerde sleutel of code geprobeerd',
     'event.adminLoginFailed': 'Vanaf {ip} is een verkeerd beheerderswachtwoord geprobeerd',
+    'event.failedAttemptMany': 'Op {site} zijn vanaf veel adressen verkeerde sleutels of codes geprobeerd',
+    'event.adminLoginFailedMany': 'Vanaf veel adressen zijn verkeerde beheerderswachtwoorden geprobeerd',
     'event.lockout': '{ip} heeft op {site} te vaak verkeerd gegokt en is een tijdje geblokkeerd voor aanmelden',
     'event.adminLockout':
-        '{ip} gaf te veel verkeerde beheerderswachtwoorden: verdere verkeerde worden vertraagd beantwoord',
+        '{ip} gaf te veel verkeerde beheerderswachtwoorden: volgende wachtwoorden vanaf dat adres worden pas na een vertraging gecontroleerd',
     'event.testAlertOk': 'Testmelding verzonden naar {host}: OK',
     'event.testAlertFailed': 'Testmelding verzonden naar {host}: mislukt',
     'event.times': { one: '({count} keer)', other: '({count} keer)' },
@@ -703,7 +705,7 @@ export const nl: Messages = {
     },
     'status.check.lockout.title': 'Blokkering na verkeerde pogingen',
     'status.check.lockout.detail':
-        '{limit} verkeerde sleutels, codes of uitnodigingslinks vanaf één adres binnen {minutes} minuten blokkeren het aanmelden vanaf dat adres voor de rest van die {minutes} minuten; bij IPv6 wordt een hele /56 of /48 geblokkeerd zodra meerdere adressen daarin geblokkeerd zijn. Veel verkeerde pogingen op één dienst vanaf veel adressen zorgen ervoor dat die dienst nog maar één aanmeldpoging per paar seconden bekijkt. Na {limit} verkeerde beheerderswachtwoorden wordt elk volgend verkeerd wachtwoord vertraagd beantwoord; het juiste wachtwoord werkt altijd. Deze aantallen liggen vast.',
+        '{limit} verkeerde sleutels, codes of uitnodigingslinks vanaf één adres binnen {minutes} minuten blokkeren het aanmelden vanaf dat adres voor de rest van die {minutes} minuten; bij IPv6 wordt een hele /56 of /48 geblokkeerd zodra meerdere adressen daarin geblokkeerd zijn. Veel verkeerde pogingen op één dienst vanaf veel adressen zorgen ervoor dat die dienst nog maar één aanmeldpoging per paar seconden bekijkt. Na {limit} verkeerde beheerderswachtwoorden vanaf één adres wordt elk volgend wachtwoord vanaf dat adres, ook het juiste, pas na een vertraging gecontroleerd; een adres zonder verkeerde wachtwoorden wacht nooit. Deze aantallen liggen vast.',
     'unsaved.title': 'Niet opgeslagen',
     'unsaved.body':
         'De wijziging is van kracht, maar kon niet in het statusbestand worden opgeslagen, dus een herstart van {product} zou haar ongedaan maken. In het log staat waarom. Voer haar opnieuw uit zodra de pagina Status niet meer meldt dat de laatste schrijfactie is mislukt.',

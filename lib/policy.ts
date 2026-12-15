@@ -2,6 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import type { IPRange } from './cidr.ts';
 import { PALETTE, parseColour } from './colours.ts';
 import type { Colour } from './colours.ts';
+import { jsonErrorPlace } from './json_error.ts';
 import { formatTimestamp, humanInterval } from './time.ts';
 
 // A "policy" is the set of rules a /verify request is judged by. It can come
@@ -329,8 +330,15 @@ export const parseConfig = (text: string, parseInterval: IntervalParser, parseRa
     let config: unknown;
     try {
         config = JSON.parse(text);
-    } catch (e) {
-        throw new Error(`config file is not valid JSON: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
+    } catch {
+        // only where: JSON.parse's own message quotes the file around the
+        // mistake, and that can be part of a key
+        const place = jsonErrorPlace(text);
+        throw new Error(
+            place === undefined
+                ? 'config file is not valid JSON'
+                : `config file is not valid JSON: the first mistake is at ${place}`,
+        );
     }
     if (!isRecord(config)) throw new Error('config file must be an object with a "services" object inside');
     for (const field of Object.keys(config)) {

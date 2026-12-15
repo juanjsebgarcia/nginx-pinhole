@@ -317,9 +317,11 @@ export const pl: Messages = {
     'event.inviteRelinked': 'Wydano nowy link dla zaproszenia {b}{label}{/b} w usłudze {site}',
     'event.failedAttempt': 'Błędny klucz lub kod w usłudze {site} z adresu {ip}',
     'event.adminLoginFailed': 'Błędne hasło administratora z adresu {ip}',
+    'event.failedAttemptMany': 'Błędne klucze lub kody w usłudze {site} z wielu adresów',
+    'event.adminLoginFailedMany': 'Błędne hasła administratora z wielu adresów',
     'event.lockout': '{ip}: zbyt wiele błędnych prób w usłudze {site}, logowanie zablokowane na pewien czas',
     'event.adminLockout':
-        '{ip} podał zbyt wiele błędnych haseł administratora: na kolejne błędne odpowiedź przychodzi z opóźnieniem',
+        '{ip} podał zbyt wiele błędnych haseł administratora: kolejne hasła z tego adresu są sprawdzane dopiero po opóźnieniu',
     'event.testAlertOk': 'Alert testowy wysłany do {host}: OK',
     'event.testAlertFailed': 'Alert testowy wysłany do {host}: niepowodzenie',
     'event.times': plural('({count} raz)', '({count} razy)', '({count} razy)', '({count} raza)'),
@@ -764,7 +766,7 @@ export const pl: Messages = {
     ),
     'status.check.lockout.title': 'Blokada po błędnych próbach',
     'status.check.lockout.detail':
-        '{limit} błędnych kluczy, kodów lub linków z zaproszenia z jednego adresu w ciągu {minutes} minut blokuje temu adresowi logowanie do końca tych {minutes} minut; w IPv6 blokowana jest cała sieć /56 lub /48, gdy zablokowanych jest kilka jej adresów. Wiele błędnych prób w jednej usłudze z wielu adresów sprawia, że rozpatruje ona tylko jedną próbę logowania co kilka sekund. Po {limit} błędnych hasłach administratora odpowiedź na każde kolejne błędne przychodzi z opóźnieniem; prawidłowe hasło działa zawsze. Te liczby są stałe.',
+        '{limit} błędnych kluczy, kodów lub linków z zaproszenia z jednego adresu w ciągu {minutes} minut blokuje temu adresowi logowanie do końca tych {minutes} minut; w IPv6 blokowana jest cała sieć /56 lub /48, gdy zablokowanych jest kilka jej adresów. Wiele błędnych prób w jednej usłudze z wielu adresów sprawia, że rozpatruje ona tylko jedną próbę logowania co kilka sekund. Po {limit} błędnych hasłach administratora z jednego adresu każde kolejne hasło z tego adresu, także prawidłowe, jest sprawdzane dopiero po opóźnieniu; adres bez błędnych haseł nigdy nie czeka. Te liczby są stałe.',
     'unsaved.title': 'Nie zapisano',
     'unsaved.body':
         'Zmiana działa, ale nie udało się jej zapisać w pliku stanu, więc ponowne uruchomienie {product} by ją cofnęło. Przyczyna jest w dzienniku. Gdy strona Stan przestanie informować, że ostatni zapis się nie powiódł, wykonaj ją ponownie.',

@@ -484,6 +484,14 @@ export const resolveStateFile = (file: string, now: Clock, logger: StructLogger)
     const counts = importJson(file, text, target, now);
     const kept = importedName(file, now());
     fs.renameSync(file, kept);
+    // it holds what the database holds, so it is as private as the database
+    try {
+        fs.chmodSync(kept, 0o600);
+    } catch (e) {
+        logger.warn(
+            `Could not make ${kept} private (${e instanceof Error ? e.message : String(e)}): it lists visitors' addresses, so make it readable by Nginx Pinhole's user only, or delete it.`,
+        );
+    }
     logger.notice(
         `Imported the JSON state file ${file} into the database ${target} (${counts.entries} whitelist ${counts.entries === 1 ? 'entry' : 'entries'}, ${counts.invites} ${counts.invites === 1 ? 'invite' : 'invites'}). ` +
             `The JSON file was kept as ${kept} and is no longer used; delete it when you are happy. Set STATE_FILE=${target}.`,

@@ -19,7 +19,9 @@ So nginx 1.11.8 or newer, released in 2016. Any current nginx qualifies.
 
 Nginx Proxy Manager qualifies too. Its image is built on the project's own `nginxproxymanager/nginx-full` base, which compiles OpenResty (nginx with extra modules) from source. When this was written, that base's build file set OpenResty 1.31.9.1, which follows nginx 1.31. Check yours with `nginx -v` inside the container.
 
-**The data is structured, not scraped.** nginx writes each log line as a JSON document, escaping every value itself (`escape=json`). Pinhole takes the syslog envelope apart (RFC 3164, as nginx sends it, or RFC 5424), parses the JSON with a real JSON parser, and checks every field: the service must be a valid service name, the address a valid IP address, and the byte counts non-negative whole numbers. A datagram that fails any check, or comes from an address outside `TRAFFIC_SYSLOG_ALLOW`, is dropped and counted as ignored.
+**The data is structured, not scraped.** nginx writes each log line as a JSON document, escaping every value itself (`escape=json`). Pinhole takes the syslog envelope apart (RFC 3164, as nginx sends it, or RFC 5424), parses the JSON with a real JSON parser, and checks every field: the service must be a valid service name, the address a valid IP address, and the byte counts whole numbers from 0 to 2^40 (about 1.1 TB, far more than one request carries). A datagram that fails any check, or comes from an address outside `TRAFFIC_SYSLOG_ALLOW`, is dropped and counted as ignored.
+
+Every total stops at 9,007,199,254,740,991 bytes (about 9 PB), in memory and in the state database, so that forged numbers can inflate a total but never break it: a database that an earlier version filled with larger numbers is capped when it is loaded, with a warning in the log.
 
 ## Turning it on
 

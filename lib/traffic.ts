@@ -25,6 +25,17 @@ const SITE_NAME = /^[a-zA-Z0-9]{0,64}$/;
 // shown for entries made with a key that has no label
 export const NO_LABEL = '(no label)';
 
+// The most one message may say was sent either way: about 1.1 TB. Nginx logs
+// one request per message, so a bigger number is forged (UDP can be spoofed)
+// or broken, and the message is ignored.
+export const MAX_MESSAGE_BYTES = 2 ** 40;
+// Where every total stops growing. A JavaScript number is exact up to here,
+// and the state database can read back every number at or below it; a few
+// forged messages must never push a total past it (lib/store.ts caps the
+// database's sums at the same number).
+export const MAX_TOTAL = Number.MAX_SAFE_INTEGER;
+export const addCapped = (total: number, more: number): number => Math.min(total + more, MAX_TOTAL);
+
 // ---- settings ----
 
 export interface TrafficSettings {
@@ -111,6 +122,9 @@ export const parseSyslog = (datagram: string): string | null => {
     return TAGGED.exec(header[1] ?? '')?.[1] ?? null;
 };
 
+const isByteCount = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= MAX_MESSAGE_BYTES;
+
 // The JSON document the nginx log_format writes, checked strictly: anything
 // else is ignored. The "up" field is optional, so that a log_format from before
 // it existed keeps working, and is not looked at unless `upload` is set.
@@ -127,9 +141,9 @@ export const parseTrafficMessage = (message: string, upload = false): TrafficMes
     if (typeof ip !== 'string') return null;
     const normalised = normaliseIP(ip);
     if (normalised === null) return null;
-    if (typeof bytes !== 'number' || !Number.isSafeInteger(bytes) || bytes < 0) return null;
+    if (!isByteCount(bytes)) return null;
     if (!upload || up === undefined) return { site, ip: normalised, bytes };
-    if (typeof up !== 'number' || !Number.isSafeInteger(up) || up < 0) return null;
+    if (!isByteCount(up)) return null;
     return { site, ip: normalised, bytes, up };
 };
 
@@ -183,9 +197,9 @@ export type RecordListener = (
 
 // `up` is undefined when upload counting is off, and the totals then have no "up".
 const add = (totals: Totals | undefined, bytes: number, up: number | undefined, nowMs: number): Totals => ({
-    bytes: (totals?.bytes ?? 0) + bytes,
-    ...(up === undefined ? {} : { up: (totals?.up ?? 0) + up }),
-    requests: (totals?.requests ?? 0) + 1,
+    bytes: addCapped(totals?.bytes ?? 0, bytes),
+    ...(up === undefined ? {} : { up: addCapped(totals?.up ?? 0, up) }),
+    requests: addCapped(totals?.requests ?? 0, 1),
     firstSeen: totals?.firstSeen ?? nowMs,
     lastSeen: nowMs,
 });

@@ -287,10 +287,12 @@ export const ptPT: Messages = {
     'event.inviteRelinked': 'Foi emitida uma nova ligação para o convite {b}{label}{/b} em {site}',
     'event.failedAttempt': 'Foi tentada uma chave ou um código errado em {site} a partir de {ip}',
     'event.adminLoginFailed': 'Foi tentada uma palavra-passe de administração errada a partir de {ip}',
+    'event.failedAttemptMany': 'Foram tentadas chaves ou códigos errados em {site} a partir de muitos endereços',
+    'event.adminLoginFailedMany': 'Foram tentadas palavras-passe de administração erradas a partir de muitos endereços',
     'event.lockout':
         '{ip} fez demasiadas tentativas erradas em {site} e fica bloqueado: não pode iniciar sessão durante algum tempo',
     'event.adminLockout':
-        '{ip} errou demasiadas palavras-passe de administração: as seguintes erradas são respondidas com atraso',
+        '{ip} errou demasiadas palavras-passe de administração: as seguintes desse endereço só são verificadas após um atraso',
     'event.testAlertOk': 'Alerta de teste enviado para {host}: OK',
     'event.testAlertFailed': 'Alerta de teste enviado para {host}: falhou',
     'event.times': plural('({count} vez)', '({count} vezes)'),
@@ -704,7 +706,7 @@ export const ptPT: Messages = {
     ),
     'status.check.lockout.title': 'Bloqueio após tentativas erradas',
     'status.check.lockout.detail':
-        '{limit} chaves, códigos ou ligações de convite errados a partir de um mesmo endereço em {minutes} minutos bloqueiam-lhe o início de sessão durante o resto desses {minutes} minutos; com IPv6, um /56 ou /48 inteiro é bloqueado quando vários dos seus endereços o estão. Muitas tentativas erradas num serviço a partir de muitos endereços fazem com que só analise uma tentativa de início de sessão a cada poucos segundos. Após {limit} palavras-passe de administração erradas, cada nova palavra-passe errada é respondida com atraso; a palavra-passe certa funciona sempre. Estes números são fixos.',
+        '{limit} chaves, códigos ou ligações de convite errados a partir de um mesmo endereço em {minutes} minutos bloqueiam-lhe o início de sessão durante o resto desses {minutes} minutos; com IPv6, um /56 ou /48 inteiro é bloqueado quando vários dos seus endereços o estão. Muitas tentativas erradas num serviço a partir de muitos endereços fazem com que só analise uma tentativa de início de sessão a cada poucos segundos. Após {limit} palavras-passe de administração erradas a partir de um endereço, cada nova palavra-passe desse endereço, mesmo a certa, só é verificada após um atraso; um endereço sem palavras-passe erradas nunca espera. Estes números são fixos.',
     'unsaved.title': 'Não guardado',
     'unsaved.body':
         'A alteração já tem efeito, mas não foi possível guardá-la no ficheiro de estado, pelo que um reinício do {product} a anularia. O registo indica o motivo. Quando a página Estado deixar de dizer que a última escrita falhou, faça-a de novo.',

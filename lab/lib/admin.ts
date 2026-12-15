@@ -235,14 +235,14 @@ export const admittedOn = async (service: string): Promise<string[]> => [
     ),
 ];
 
-const UNITS: Readonly<Record<string, number>> = { B: 1, kB: 1e3, MB: 1e6, GB: 1e9 };
+const UNITS: Readonly<Record<string, number>> = { B: 1, kB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12, PB: 1e15 };
 
 // The data a service's page shows for one visitor: bytes down and up, 0 when nothing is shown.
 export const visitorTraffic = async (service: string, ip: string): Promise<{ down: number; up: number }> => {
     const page = await servicePage(service);
     const amount = (field: string): number => {
         const found = new RegExp(
-            `data-live="v\\|${service}\\|${ip.replaceAll('.', '\\.')}\\|${field}">([\\d.]+) (B|kB|MB|GB)<`,
+            `data-live="v\\|${service}\\|${ip.replaceAll('.', '\\.')}\\|${field}">([\\d.]+) (B|kB|MB|GB|TB|PB)<`,
         ).exec(page);
         return found ? Number(found[1]) * (UNITS[found[2] ?? ''] ?? Number.NaN) : 0;
     };
@@ -254,7 +254,7 @@ export const keyTraffic = async (service: string, label: string): Promise<{ down
     const page = await servicePage(service);
     const amount = (cls: string): number => {
         const found = new RegExp(
-            `class="who-name" title="${label}">${label}</span>[^]*?class="${cls}">([\\d.]+) (B|kB|MB|GB)<`,
+            `class="who-name" title="${label}">${label}</span>[^]*?class="${cls}">([\\d.]+) (B|kB|MB|GB|TB|PB)<`,
         ).exec(page);
         return found ? Number(found[1]) * (UNITS[found[2] ?? ''] ?? Number.NaN) : 0;
     };

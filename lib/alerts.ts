@@ -691,7 +691,7 @@ export const createAlerter = (settings: AlertSettings | null, options: AlerterOp
                 {
                     event: 'admin_lockout',
                     title: 'admin lockout',
-                    text: `${FAILURE_LIMIT} wrong admin passwords from ${ip}: further wrong ones are answered slowly`,
+                    text: `${FAILURE_LIMIT} wrong admin passwords from ${ip}: further passwords from it are checked only after a delay`,
                     priority: 'high',
                     tags: ['rotating_light', 'lock'],
                     data: { ip, attempts: FAILURE_LIMIT, windowSeconds: FAILURE_WINDOW_MS / 1000 },

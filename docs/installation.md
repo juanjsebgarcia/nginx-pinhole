@@ -30,7 +30,7 @@ Go to **Docker**, **Add Container**, and choose `nginx-pinhole` under **Template
 
 1. Create the policy file as `/mnt/user/appdata/nginx-pinhole/config/pinhole.json` (see [`pinhole.example.json`](../pinhole.example.json)). The container refuses to start without it.
 2. Set **Network Type** to the custom Docker network your Nginx Proxy Manager is on.
-3. Set an admin password of at least 12 characters.
+3. Set an admin password of at least 12 characters that is not a common one (`openssl rand -base64 18` makes a good one).
 
 To make a custom network if you have none:
 
@@ -67,7 +67,7 @@ Things to know:
 
 1. Copy `docker-compose.yaml` and [`pinhole.example.json`](../pinhole.example.json) into a folder. Rename the second to `pinhole.json` and put in your own services and keys.
 2. In the compose file, set `user:` to a UID:GID that can read `pinhole.json`.
-3. Uncomment `ADMIN_PORT` and `ADMIN_PASSWORD` and set a password of at least 12 characters.
+3. Uncomment `ADMIN_PORT` and `ADMIN_PASSWORD` and set a password of at least 12 characters that is not a common one (`openssl rand -base64 18` makes a good one).
 4. Put the service on the Docker network your reverse proxy uses. For a network called `proxynet` that already exists:
 
 ```yaml
@@ -97,7 +97,7 @@ After recreating the container (`docker compose up -d` with a new image does), r
 
 ### State on a bind mount
 
-The container's filesystem is read-only, so the database goes on a volume. The image has a `/state` directory that anyone can write to, and a named volume copies it, so the example works whatever `user:` you run as.
+The container's filesystem is read-only, so the database goes on a volume. The image has a `/state` directory that anyone can write to (with the sticky bit, as `/tmp` has, so nobody can delete or replace another user's files there), and a named volume copies it, so the example works whatever `user:` you run as.
 
 A bind mount (`./state:/state`) copies nothing from the image. Create the directory first and make it writable by the container's user:
 
@@ -115,14 +115,15 @@ docker pull ghcr.io/juanjsebgarcia/nginx-pinhole:latest
 
 | Tag | Follows |
 |---|---|
-| `latest` | The `master` branch |
-| `sha-<commit>` | One exact build |
+| `latest` | The latest release. It moves only when a release is approved, never with a pre-release or a merge to `master`. This is what the Compose example and the Unraid template pull. |
 | `1.2.3`, `1.2`, `1` | Releases |
 | `1.2.3-rc.1` | One pre-release (also `-beta.N`, `-alpha.N`); it never moves `1.2`, `1` or `latest` |
+| `edge` | The `master` branch: every merge, unreleased. For trying what is coming, not for keeping your services behind. |
+| `sha-<commit>` | One exact build of `master` |
 
 Images are built for `amd64` and `arm64` and run as an unprivileged user (65532). Each comes with SBOMs and signed attestations: see [Verifying the image](verifying-the-image.md).
 
-The bundled GeoIP country database is refreshed from DB-IP on the 3rd of each month, and a new image is published. Pull again now and then to keep country matching accurate.
+The bundled GeoIP country database is refreshed from DB-IP each month, through a pull request that is reviewed by hand; it reaches `edge` when that is merged and `latest` with the next release. Pull again after a release to keep country matching accurate.
 
 ## Reaching the admin panel
 
@@ -132,7 +133,7 @@ The admin panel is plain HTTP on `ADMIN_PORT`, and the browser sends the passwor
 - **From elsewhere, use a VPN** to your home network.
 - **Or put it behind the proxy, and publish nothing.** Add a proxy host for `http://nginx-pinhole:3001` with a certificate and HTTPS forced, and an access list that admits only your own addresses (in Nginx Proxy Manager, **Access Lists**).
 
-Wrong passwords are slowed down, not refused for good: see [the admin panel](admin-panel.md). That limits guessing; it does nothing against a password read off the network.
+Guessing is slowed down per address, not refused for good: see [the admin panel](admin-panel.md#turning-it-on). That limits guessing; it does nothing against a password read off the network. Behind the proxy, every request comes from the proxy's address, so the access list is what keeps guessers out. `ADMIN_HOSTNAMES` makes the panel answer only to the names you give it.
 
 ## Memory
 

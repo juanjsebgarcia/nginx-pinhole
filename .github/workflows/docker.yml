@@ -52,14 +52,16 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
 
-  # A v*.*.* tag pushed by hand publishes version tags without going through
-  # release.yml, so that one case waits for approval in the same release
+  # A run on a tag (a v*.*.* tag pushed by hand, or this workflow started by
+  # hand on a tag) publishes version tags, and :latest for a release, without
+  # going through release.yml, so it waits for approval in the same release
   # environment. release.yml's own call is approved there before the tag is
-  # made, and pull requests and master need no approval.
+  # made. Pull requests and master need no approval: they never publish a
+  # version tag or :latest.
   image:
     needs: test
     runs-on: ubuntu-latest
-    environment: ${{ (github.event_name == 'push' && github.ref_type == 'tag') && 'release' || '' }}
+    environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
     permissions:
       contents: read
       packages: write # push the image and its attestations
@@ -68,6 +70,7 @@ jobs:
     outputs:
       sbom-name: ${{ steps.names.outputs.sbom }}
       release-tag: ${{ steps.names.outputs.release }}
+      publish: ${{ steps.names.outputs.publish }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -90,6 +93,7 @@ jobs:
           REF: ${{ inputs.ref }}
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ steps.commit.outputs.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -eu
           release=""
@@ -110,12 +114,24 @@ jobs:
             *-*) prerelease=true ;;
             *) prerelease=false ;;
           esac
+          # Only a release (see the environment above) and the default
+          # branch publish. A pull request, or a run started by hand on any
+          # other branch (the GeoIP refresh starts one on its pull request's
+          # branch, for the checks), builds and tests the image and pushes
+          # nothing.
+          publish=false
+          if [ -n "$release" ]; then
+            publish=true
+          elif [ "$GITHUB_EVENT_NAME" != "pull_request" ] && [ "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH" ]; then
+            publish=true
+          fi
           {
             # a registry path has to be lower case, whatever the owner's name is
             echo "image=ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
             echo "sbom=${GITHUB_REPOSITORY#*/}-$version"
             echo "release=$release"
             echo "prerelease=$prerelease"
+            echo "publish=$publish"
             echo "dir=$RUNNER_TEMP/sbom"
           } >> "$GITHUB_OUTPUT"
           # sbom-action writes its output file without making the folder for
@@ -127,16 +143,20 @@ jobs:
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       - name: Log in to GHCR
-        if: github.event_name != 'pull_request'
+        if: steps.names.outputs.publish == 'true'
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # master       -> :latest and :sha-<commit>
-      # v1.2.3       -> :1.2.3, :1.2 and :1 (never :latest, which follows master)
+      # master       -> :edge and :sha-<commit>
+      # v1.2.3       -> :1.2.3, :1.2, :1 and :latest (approved releases only)
       # v1.2.3-rc.1  -> :1.2.3-rc.1 and nothing else
+      #
+      # :latest is what the Compose example and the Unraid template pull, so
+      # it only ever moves with a release that was approved in the release
+      # environment; what master builds is :edge.
       #
       # metadata-action already leaves :1.2 and :1 alone for a pre-release
       # (its README: "Pre-release (rc, beta, alpha) will only extend
@@ -157,17 +177,19 @@ jobs:
           flavor: |
             latest=false
           tags: |
-            type=raw,value=latest,enable=${{ inputs.ref == '' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
-            type=sha,enable=${{ inputs.ref == '' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+            type=raw,value=edge,enable=${{ steps.names.outputs.publish == 'true' && steps.names.outputs.release == '' }}
+            type=sha,enable=${{ steps.names.outputs.publish == 'true' && steps.names.outputs.release == '' }}
+            type=raw,value=latest,enable=${{ steps.names.outputs.release != '' && steps.names.outputs.prerelease != 'true' }}
             type=semver,pattern={{version}},value=${{ inputs.ref }}
             type=semver,pattern={{major}}.{{minor}},value=${{ inputs.ref }},enable=${{ steps.names.outputs.prerelease != 'true' }}
             type=semver,pattern={{major}},value=${{ inputs.ref }},enable=${{ steps.names.outputs.prerelease != 'true' }}
 
-      # Pull requests also start the amd64 image and talk to it, to prove it
+      # Builds that publish nothing (pull requests, and runs started by hand
+      # on other branches) also start the amd64 image and talk to it, to prove it
       # really runs on the production base image (Node runs the .ts files
       # directly, so a build that succeeds says little).
       - name: Build the image for the smoke test
-        if: github.event_name == 'pull_request'
+        if: steps.names.outputs.publish != 'true'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
@@ -179,7 +201,7 @@ jobs:
           cache-from: type=gha
 
       - name: Smoke test the image
-        if: github.event_name == 'pull_request'
+        if: steps.names.outputs.publish != 'true'
         env:
           COMMIT: ${{ steps.commit.outputs.sha }}
         run: |
@@ -274,6 +296,16 @@ jobs:
             echo "the state database has mode '$mode', expected 600"
             exit 1
           fi
+          # the image's /state is root's, writable by anyone and sticky, as
+          # /tmp is; / stays root's and not writable
+          modes='const fs = process.getBuiltinModule("node:fs"); console.log(["/state", "/"].map((p) => { const s = fs.statSync(p); return `${s.uid}:${(s.mode & 0o7777).toString(8)}`; }).join(" "))'
+          mode="$(docker run --rm --entrypoint /nodejs/bin/node pinhole-smoke:pr --eval "$modes")"
+          if [ "$mode" != "0:1777 0:755" ]; then
+            echo "/state and / in the image are '$mode' (owner:mode), expected '0:1777 0:755'"
+            exit 1
+          fi
+          state_mode='console.log((process.getBuiltinModule("node:fs").statSync("/state").mode & 0o7777).toString(8))'
+          echo "/state on the named volume has mode $(docker exec pinhole-smoke /nodejs/bin/node --eval "$state_mode")"
           docker restart pinhole-smoke > /dev/null
           wait_for_answer
           expect 200 --header 'X-Forwarded-For: 8.8.8.8' --header 'X-Original-URI: /' http://127.0.0.1:3000/verify
@@ -283,12 +315,12 @@ jobs:
             exit 1
           fi
 
-      # A pull request has nothing published to describe, so its SBOMs are of
+      # A build that publishes nothing has nothing published to describe, so its SBOMs are of
       # the smoke-test image. The scan job below reads the SPDX one; making
       # both, and writing the SPDX one to a file as the published path does,
       # tries those steps before anything is published.
       - name: SBOM of the smoke-test image (SPDX)
-        if: github.event_name == 'pull_request'
+        if: steps.names.outputs.publish != 'true'
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: pinhole-smoke:pr
@@ -297,7 +329,7 @@ jobs:
           output-file: ${{ steps.names.outputs.dir }}/${{ steps.names.outputs.sbom }}-amd64.spdx.json
           upload-release-assets: false
       - name: SBOM of the smoke-test image (CycloneDX)
-        if: github.event_name == 'pull_request'
+        if: steps.names.outputs.publish != 'true'
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: pinhole-smoke:pr
@@ -305,7 +337,7 @@ jobs:
           artifact-name: ${{ steps.names.outputs.sbom }}-amd64.cdx.json
           upload-release-assets: false
 
-      # Pull requests build the image to prove it still builds, but never push.
+      # Builds that publish nothing build the image to prove it still builds, but never push.
       #
       # BuildKit's own provenance and SBOM attestations are switched off on
       # purpose. They are unsigned, they would be a second SBOM next to the
@@ -320,7 +352,7 @@ jobs:
           sbom: false
           context: .
           platforms: linux/amd64,linux/arm64
-          push: ${{ github.event_name != 'pull_request' }}
+          push: ${{ steps.names.outputs.publish == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
@@ -334,7 +366,7 @@ jobs:
       # own digest in the index that the tags point to.
       - name: Find each platform's image digest
         id: platforms
-        if: github.event_name != 'pull_request'
+        if: steps.names.outputs.publish == 'true'
         env:
           IMAGE: ${{ steps.names.outputs.image }}
           DIGEST: ${{ steps.build.outputs.digest }}
@@ -360,7 +392,7 @@ jobs:
       # and release.yml calls this workflow from a manual run; the
       # release-assets job below does it instead.
       - name: SBOM of the amd64 image (SPDX)
-        if: github.event_name != 'pull_request'
+        if: steps.names.outputs.publish == 'true'
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         env:
           SYFT_PLATFORM: linux/amd64
@@ -373,7 +405,7 @@ jobs:
           output-file: ${{ steps.names.outputs.dir }}/${{ steps.names.outputs.sbom }}-amd64.spdx.json
           upload-release-assets: false
       - name: SBOM of the amd64 image (CycloneDX)
-        if: github.event_name != 'pull_request'
+        if: steps.names.outputs.publish == 'true'
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         env:
           SYFT_PLATFORM: linux/amd64
@@ -385,7 +417,7 @@ jobs:
           artifact-name: ${{ steps.names.outputs.sbom }}-amd64.cdx.json
           upload-release-assets: false
       - name: SBOM of the arm64 image (SPDX)
-        if: github.event_name != 'pull_request'
+        if: steps.names.outputs.publish == 'true'
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         env:
           SYFT_PLATFORM: linux/arm64
@@ -398,7 +430,7 @@ jobs:
           output-file: ${{ steps.names.outputs.dir }}/${{ steps.names.outputs.sbom }}-arm64.spdx.json
           upload-release-assets: false
       - name: SBOM of the arm64 image (CycloneDX)
-        if: github.event_name != 'pull_request'
+        if: steps.names.outputs.publish == 'true'
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         env:
           SYFT_PLATFORM: linux/arm64
@@ -415,7 +447,7 @@ jobs:
       # to; each SPDX SBOM is about its own platform's image. A storage record
       # is only kept for repositories that belong to an organisation.
       - name: Attest the build provenance
-        if: github.event_name != 'pull_request'
+        if: steps.names.outputs.publish == 'true'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ steps.names.outputs.image }}
@@ -423,7 +455,7 @@ jobs:
           push-to-registry: true
           create-storage-record: false
       - name: Attest the amd64 SBOM
-        if: github.event_name != 'pull_request'
+        if: steps.names.outputs.publish == 'true'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ steps.names.outputs.image }}
@@ -432,7 +464,7 @@ jobs:
           push-to-registry: true
           create-storage-record: false
       - name: Attest the arm64 SBOM
-        if: github.event_name != 'pull_request'
+        if: steps.names.outputs.publish == 'true'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ steps.names.outputs.image }}
@@ -444,7 +476,7 @@ jobs:
       # The same commands as in the README, so that a change which breaks
       # verification for users fails here first.
       - name: Verify the attestations
-        if: github.event_name != 'pull_request'
+        if: steps.names.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IMAGE: ${{ steps.names.outputs.image }}
@@ -479,8 +511,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # a pull request only has the amd64 smoke-test image
-        arch: ${{ fromJSON(github.event_name == 'pull_request' && '["amd64"]' || '["amd64", "arm64"]') }}
+        # a build that publishes nothing only has the amd64 smoke-test image
+        arch: ${{ fromJSON(needs.image.outputs.publish == 'true' && '["amd64", "arm64"]' || '["amd64"]') }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

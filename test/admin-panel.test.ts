@@ -785,7 +785,9 @@ test('activity log: bounded, newest first, repeated failures count once', () => 
     clock.now += 61_000;
     log.add({ kind: 'failed_attempt', site: 'a', ip: '192.0.2.99' });
     assert.equal(log.recent()[0]?.count, 1);
-    assert.equal(log.forIp('a', '192.0.2.99').length, 2);
+    // the feed is full: the older line of failures went, not a login
+    assert.equal(log.forIp('a', '192.0.2.99').length, 1);
+    assert.equal(log.recent().filter((event) => event.kind === 'login').length, 4);
     assert.equal(MAX_EVENTS, 500);
     const big = new ActivityLog(() => 0);
     for (let i = 0; i < 2000; i++) big.add({ kind: 'logout', site: 'x'.repeat(500), ip: String(i) });

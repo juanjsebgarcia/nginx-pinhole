@@ -23,8 +23,9 @@ Set these on the container. Pinhole refuses to start on an invalid value.
 | `LEGACY_HEADERS` | | `true`: take policy from plain `x-nipw-*` headers, as the original project did. Unsafe unless the proxy clears them all. |
 | `STATE_FILE` | | Path of the SQLite state database. Unset: memory only. |
 | `ADMIN_PORT` | | Port of the admin panel. Must differ from `PORT`. The panel is off unless this and the password are both set. |
-| `ADMIN_PASSWORD` | | Password for the user `admin`. At least 12 characters. |
+| `ADMIN_PASSWORD` | | Password for the user `admin`. At least 12 characters, not counting spaces at either end, and not a common password. |
 | `ADMIN_HOST` | same as `HOST` | Address the admin panel listens on. |
+| `ADMIN_HOSTNAMES` | any | Comma-separated host names or addresses the admin panel answers to, compared with the `Host` header without its port. Others get `421`. See [the admin panel](admin-panel.md#turning-it-on). |
 | `ADMIN_THEME` | `auto` | Default theme: `auto`, `light`, `dark`, `contrast`, `rain`, `hackerman`, `router`, `console` or `teletext`. |
 | `ADMIN_LANGUAGE` | `en-GB` | Language for browsers that ask for none of the 20 available. |
 | `PROXY_UPSTREAM` | `http://nginx-pinhole:<PORT>` | The address the proxy reaches Pinhole at. Only changes the snippets on the Setup page. |
@@ -155,6 +156,7 @@ Every variable, in Compose form, commented out and showing its default or an exa
       #- ADMIN_PORT=3001                # must differ from PORT
       #- ADMIN_PASSWORD=                # for the user "admin"; at least 12 characters
       #- ADMIN_HOST=                    # address it listens on; default: same as HOST
+      #- ADMIN_HOSTNAMES=               # names it answers to, e.g. pinhole.lan,192.168.1.10; default: any
       #- ADMIN_THEME=auto               # auto, light, dark, contrast, rain, hackerman, router, console, teletext
       #- ADMIN_LANGUAGE=en-GB           # for browsers that ask for none of the 20 languages
       #- PROXY_UPSTREAM=http://nginx-pinhole:3000   # how the proxy reaches Pinhole; only changes the Setup page snippets
@@ -181,10 +183,11 @@ What the tables above leave out: the rules each value must meet. Breaking one st
 |---|---|
 | `PORT` | A value that is not a number is treated as unset, so `3000` is used. |
 | `HOST`, `ADMIN_HOST` | An address of the machine or container. In Docker leave `HOST` unset or `0.0.0.0` and control exposure with the port mapping. |
+| `ADMIN_HOSTNAMES` | Host names (letters, digits, hyphens and dots) or IP addresses, comma-separated, without `http://` or a port. Capitals and a final dot do not matter. |
 | `CONFIG_FILE`, `HEADER_SECRET`, `LEGACY_HEADERS` | Exactly one. None, or more than one, stops the start. `LEGACY_HEADERS` is on for `true`, `yes`, `1` or `on`. |
 | `CONFIG_FILE` | The file must be readable and valid: see [the policy file](#the-policy-file). |
 | `HEADER_SECRET` | 16 to 64 characters, lowercase letters and digits only. |
-| `ADMIN_PORT`, `ADMIN_PASSWORD` | Both or neither. The port must be 1 to 65535 and differ from `PORT`. The password must be at least 12 characters. |
+| `ADMIN_PORT`, `ADMIN_PASSWORD` | Both or neither. The port must be 1 to 65535 and differ from `PORT`. The password must be at least 12 characters, not counting spaces at either end, and is refused when it is one of the commonest passwords, has fewer than 5 different characters, or is a run of the alphabet, the digits or a keyboard row. |
 | `ADMIN_THEME` | One of the nine names. Capitals do not matter. |
 | `ADMIN_LANGUAGE` | One of the [20 language tags](admin-panel.md#languages). `no` is accepted for `nb`. |
 | `PROXY_UPSTREAM` | `http` or `https`, a host name or IP address, an optional port, and nothing after it: no path, query or user name. |

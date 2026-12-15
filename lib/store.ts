@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync, SQLInputValue, SQLOutputValue, StatementSync } from 'node:sqlite';
-import { isActivityKind, isSeverity, severityOf } from './activity.ts';
+import { FAILURE_KINDS, MAX_EVENTS, isActivityKind, isSeverity, severityOf } from './activity.ts';
 import type { ActivityEvent, ActivityKind, ActivityLog } from './activity.ts';
 import type { Whitelist, WhitelistEntry, WhitelistStore } from './context.ts';
 import {
@@ -30,6 +30,7 @@ import { PREFERENCE_NAMES, preferenceText, readPreference } from './preferences.
 import type { PreferenceName, Preferences } from './preferences.ts';
 import type { StructLogger } from './structLogger.ts';
 import type { Clock } from './time.ts';
+import { MAX_TOTAL, addCapped } from './traffic.ts';
 import type { TrafficCounter } from './traffic.ts';
 
 // The one writer of the state database (see lib/db.ts for its schema and the
@@ -100,6 +101,34 @@ const MAX_DIRTY_EVENTS = 2000;
 type Row = Record<string, SQLOutputValue>;
 
 const num = (value: SQLOutputValue | undefined): number => (typeof value === 'number' ? value : Number(value ?? 0));
+
+// Every statement reads integers as BigInt, so that one too large for a
+// JavaScript number (a hand edit, or a total from before totals were capped)
+// cannot throw while the database is read. Such a value becomes NaN here,
+// which the checks below treat as damage: the row is left out, not fatal.
+const fromDatabase = (value: SQLOutputValue): SQLOutputValue => {
+    if (typeof value !== 'bigint') return value;
+    return value >= BigInt(Number.MIN_SAFE_INTEGER) && value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : NaN;
+};
+const rowFromDatabase = (row: Record<string, SQLOutputValue>): Row => {
+    for (const [name, value] of Object.entries(row)) row[name] = fromDatabase(value);
+    return row;
+};
+
+// The traffic counts of the database, which forged traffic messages may have
+// made too large in a version that did not cap them. They are brought down
+// to MAX_TOTAL when the database is loaded.
+const TRAFFIC_COUNTS: readonly (readonly [string, readonly string[]])[] = [
+    ['traffic_5min', ['requests', 'bytes_down', 'bytes_up']],
+    ['traffic_hour', ['requests', 'bytes_down', 'bytes_up']],
+    ['traffic_day', ['requests', 'bytes_down', 'bytes_up']],
+    ['whitelist_entries', ['requests', 'bytes_down', 'bytes_up']],
+];
+// A sum that stops at MAX_TOTAL. TOTAL() adds in floating point, so that
+// even many rows at the cap cannot overflow SQLite's integers (where SUM()
+// would fail).
+const capped = (column: string): string => `MIN(TOTAL(${column}), ${MAX_TOTAL})`;
+const tooLarge = (column: string): string => `(typeof(${column}) IN ('integer', 'real') AND ${column} > ${MAX_TOTAL})`;
 const optional = (value: SQLOutputValue | undefined): number | undefined =>
     value === null || value === undefined ? undefined : num(value);
 const text = (value: SQLOutputValue | undefined): string => (typeof value === 'string' ? value : '');
@@ -431,6 +460,7 @@ export class Store {
         let statement = this.#statements.get(sql);
         if (!statement) {
             statement = this.#db.prepare(sql);
+            statement.setReadBigInts(true);
             this.#statements.set(sql, statement);
         }
         return statement;
@@ -441,7 +471,9 @@ export class Store {
     }
 
     #all(sql: string, ...values: SQLInputValue[]): Row[] {
-        return this.#statement(sql).all(...values);
+        return this.#statement(sql)
+            .all(...values)
+            .map(rowFromDatabase);
     }
 
     // ---- loading ----
@@ -489,6 +521,8 @@ export class Store {
             hasher.setSalt(salt);
             hasher.prime(this.#options.keys ?? []);
         }
+
+        this.#capTrafficCounts();
 
         const nowMs = now();
         // Invites belong to sites of the config file: without one (the header
@@ -645,12 +679,49 @@ export class Store {
         }
     }
 
+    // Brings traffic counts that are too large to be true down to MAX_TOTAL,
+    // and says so. Nothing is written when none is.
+    #capTrafficCounts(): void {
+        let found = 0;
+        for (const [table, columns] of TRAFFIC_COUNTS) {
+            found += num(
+                this.#all(`SELECT COUNT(*) AS n FROM ${table} WHERE ${columns.map(tooLarge).join(' OR ')}`)[0]?.['n'],
+            );
+        }
+        if (found === 0) return;
+        transaction(this.#db, () => {
+            for (const [table, columns] of TRAFFIC_COUNTS) {
+                for (const column of columns) {
+                    this.#run(`UPDATE ${table} SET ${column} = ${MAX_TOTAL} WHERE ${tooLarge(column)}`);
+                }
+            }
+        });
+        this.#options.logger.warn(
+            `Found ${found} traffic ${found === 1 ? 'row' : 'rows'} in ${this.#file ?? 'the database'} with counts too large to be real, most likely from forged traffic messages: they were capped at ${MAX_TOTAL}. Set TRAFFIC_SYSLOG_ALLOW to the proxy's address, and use "Reset traffic data" on the Status page to start the counts afresh.`,
+        );
+    }
+
     // The latest events, as many as the feed shows, and from the logins among
     // them when each key was last used. Returns how many rows were damaged.
     #loadActivity(): number {
         const { activity, lookup } = this.#options;
         if (!activity) return 0;
-        const read = this.#all('SELECT * FROM activity ORDER BY id DESC LIMIT ?', 500).reverse();
+        // The newest of the failures and the newest of everything else, as
+        // many of each as the feed holds: the feed keeps the others before
+        // failures, so a flood of failures since must not hide them.
+        const failures = FAILURE_KINDS.map(() => '?').join(', ');
+        const read = [
+            ...this.#all(
+                `SELECT * FROM activity WHERE kind NOT IN (${failures}) ORDER BY id DESC LIMIT ?`,
+                ...FAILURE_KINDS,
+                MAX_EVENTS,
+            ),
+            ...this.#all(
+                `SELECT * FROM activity WHERE kind IN (${failures}) ORDER BY id DESC LIMIT ?`,
+                ...FAILURE_KINDS,
+                MAX_EVENTS,
+            ),
+        ].sort((a, b) => num(a['at']) - num(b['at']) || num(a['id']) - num(b['id']));
         const all = read.map((row): Omit<ActivityEvent, 'seq'> => {
             const site = row['site'];
             const ip = row['ip'];
@@ -672,11 +743,9 @@ export class Store {
         const sound = all.map(eventIsSound);
         const rows = read.filter((_row, index) => sound[index]);
         const events = all.filter((_event, index) => sound[index]);
-        // the feed keeps the newest; the rows belong to those
         const restored = activity.restore(events);
-        const kept = rows.slice(-restored.length);
         restored.forEach((event, index) => {
-            const id = kept[index]?.['id'];
+            const id = rows[index]?.['id'];
             if (typeof id === 'number') this.#eventRows.set(event, id);
             if (event.kind !== 'login' || event.site === undefined || event.label === undefined) return;
             const keys = lookup?.(event.site)?.accessKeys ?? [];
@@ -715,7 +784,8 @@ export class Store {
             return found;
         };
         for (const row of this.#all(
-            `SELECT site, key_label, SUM(requests) AS requests, SUM(bytes_down) AS down, SUM(bytes_up) AS up
+            `SELECT site, key_label, ${capped('requests')} AS requests, ${capped('bytes_down')} AS down,
+                    ${capped('bytes_up')} AS up
                FROM traffic_day GROUP BY site, key_label`,
         )) {
             const site = text(row['site']);
@@ -741,7 +811,8 @@ export class Store {
         }
         if (!history) return damaged;
         for (const row of this.#all(
-            `SELECT bucket, site, key_label, SUM(requests) AS requests, SUM(bytes_down) AS down, SUM(bytes_up) AS up
+            `SELECT bucket, site, key_label, ${capped('requests')} AS requests, ${capped('bytes_down')} AS down,
+                    ${capped('bytes_up')} AS up
                FROM traffic_5min WHERE bucket > ? GROUP BY bucket, site, key_label ORDER BY bucket`,
             nowMs - BUCKET_COUNT * BUCKET_MS,
         )) {
@@ -794,9 +865,9 @@ export class Store {
             pending = { bucket, site, key, ip: address, requests: 0, down: 0, up: 0 };
             this.#pending.set(id, pending);
         }
-        pending.requests += requests;
-        pending.down += down;
-        pending.up += up;
+        pending.requests = addCapped(pending.requests, requests);
+        pending.down = addCapped(pending.down, down);
+        pending.up = addCapped(pending.up, up);
     }
 
     // ---- writing ----
@@ -1153,9 +1224,9 @@ export class Store {
                             `INSERT INTO ${table} (bucket, site, key_label, ip, requests, bytes_down, bytes_up)
                              VALUES (?, ?, ?, ?, ?, ?, ?)
                              ON CONFLICT (bucket, site, key_label, ip) DO UPDATE SET
-                                requests = requests + excluded.requests,
-                                bytes_down = bytes_down + excluded.bytes_down,
-                                bytes_up = bytes_up + excluded.bytes_up`,
+                                requests = MIN(requests + excluded.requests, ${MAX_TOTAL}),
+                                bytes_down = MIN(bytes_down + excluded.bytes_down, ${MAX_TOTAL}),
+                                bytes_up = MIN(bytes_up + excluded.bytes_up, ${MAX_TOTAL})`,
                             bucket,
                             counter.site,
                             counter.key,
@@ -1206,8 +1277,19 @@ export class Store {
         return num(this.#all('SELECT COUNT(*) AS rows FROM activity')[0]?.['rows']);
     }
 
-    // Keeps the newest `keep` rows of the activity feed; returns how many are left.
+    // Keeps `keep` rows of the activity feed; returns how many are left.
+    // The oldest failures go first (never the newest row, as in the feed);
+    // other events only when no failures are left.
     #trimActivity(keep: number): number {
+        const excess = this.#countActivity() - keep;
+        if (excess <= 0) return keep + excess;
+        const failures = FAILURE_KINDS.map(() => '?').join(', ');
+        this.#run(
+            `DELETE FROM activity WHERE id IN (SELECT id FROM activity WHERE kind IN (${failures})
+                AND id < (SELECT MAX(id) FROM activity) ORDER BY id LIMIT ?)`,
+            ...FAILURE_KINDS,
+            excess,
+        );
         this.#run('DELETE FROM activity WHERE id <= (SELECT id FROM activity ORDER BY id DESC LIMIT 1 OFFSET ?)', keep);
         return this.#countActivity();
     }
@@ -1286,7 +1368,7 @@ export class Store {
             name,
             rows: num(this.#db.prepare(`SELECT COUNT(*) AS rows FROM ${name}`).get()?.['rows']),
         }));
-        const oldest = this.#db.prepare('SELECT MIN(bucket) AS oldest FROM traffic_day').get()?.['oldest'];
+        const oldest = this.#all('SELECT MIN(bucket) AS oldest FROM traffic_day')[0]?.['oldest'];
         return {
             file,
             schemaVersion: schemaVersionOf(this.#db),

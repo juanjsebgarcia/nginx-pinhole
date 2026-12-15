@@ -273,9 +273,11 @@ export const tr: Messages = {
     'event.inviteRelinked': '{site} servisindeki {b}{label}{/b} daveti için yeni bağlantı verildi',
     'event.failedAttempt': '{site} servisinde yanlış bir anahtar veya kod denendi (adres: {ip})',
     'event.adminLoginFailed': 'Yanlış bir yönetici parolası denendi (adres: {ip})',
+    'event.failedAttemptMany': '{site} servisinde birçok adresten yanlış anahtarlar veya kodlar denendi',
+    'event.adminLoginFailedMany': 'Birçok adresten yanlış yönetici parolaları denendi',
     'event.lockout': '{ip}, {site} servisinde çok fazla yanlış deneme yaptı; girişi bir süreliğine kilitlendi',
     'event.adminLockout':
-        '{ip} çok fazla yanlış yönetici parolası girdi: sonraki yanlış parolalar gecikmeli yanıtlanır',
+        '{ip} çok fazla yanlış yönetici parolası girdi: bu adresten gelen sonraki parolalar ancak bir gecikmeden sonra denetlenir',
     'event.testAlertOk': 'Deneme bildirimi {host} hedefine gönderildi: başarılı',
     'event.testAlertFailed': 'Deneme bildirimi {host} hedefine gönderildi: başarısız',
     'event.times': plural('({count} kez)'),
@@ -676,7 +678,7 @@ export const tr: Messages = {
     ),
     'status.check.lockout.title': 'Yanlış denemelerden sonra kilitleme',
     'status.check.lockout.detail':
-        'Tek bir adresten {minutes} dakika içinde gelen {limit} yanlış anahtar, kod veya davet bağlantısı, o adresin girişini bu {minutes} dakikanın geri kalanı boyunca kilitler; IPv6 ile birkaç adresi kilitlenen /56 veya /48 bloğunun tamamı kilitlenir. Birçok adresten bir hizmete gelen çok sayıda yanlış deneme, hizmetin birkaç saniyede yalnızca bir giriş denemesine bakmasına yol açar. {limit} yanlış yönetici parolasından sonra her yeni yanlış parola gecikmeli yanıtlanır; doğru parola her zaman çalışır. Bu sayılar sabittir.',
+        'Tek bir adresten {minutes} dakika içinde gelen {limit} yanlış anahtar, kod veya davet bağlantısı, o adresin girişini bu {minutes} dakikanın geri kalanı boyunca kilitler; IPv6 ile birkaç adresi kilitlenen /56 veya /48 bloğunun tamamı kilitlenir. Birçok adresten bir hizmete gelen çok sayıda yanlış deneme, hizmetin birkaç saniyede yalnızca bir giriş denemesine bakmasına yol açar. Bir adresten {limit} yanlış yönetici parolası geldikten sonra o adresten gelen her yeni parola, doğru olan da, ancak bir gecikmeden sonra denetlenir; yanlış parola göndermemiş bir adres hiç beklemez. Bu sayılar sabittir.',
     'unsaved.title': 'Kaydedilmedi',
     'unsaved.body':
         'Değişiklik geçerli oldu, ancak durum dosyasına kaydedilemedi; {product} yeniden başlatılırsa geri alınır. Nedeni günlükte yazar. Durum sayfası son yazmanın başarısız olduğunu artık söylemediğinde işlemi yeniden yapın.',

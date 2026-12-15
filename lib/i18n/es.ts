@@ -283,10 +283,12 @@ export const es: Messages = {
     'event.inviteRelinked': 'Se emitió un enlace nuevo para la invitación {b}{label}{/b} en {site}',
     'event.failedAttempt': 'Se probó una clave o un código incorrecto en {site} desde {ip}',
     'event.adminLoginFailed': 'Se probó una contraseña de administración incorrecta desde {ip}',
+    'event.failedAttemptMany': 'Se probaron claves o códigos incorrectos en {site} desde muchas direcciones',
+    'event.adminLoginFailedMany': 'Se probaron contraseñas de administración incorrectas desde muchas direcciones',
     'event.lockout':
         '{ip} hizo demasiados intentos fallidos en {site} y tiene bloqueado el inicio de sesión durante un tiempo',
     'event.adminLockout':
-        '{ip} introdujo demasiadas contraseñas de administración incorrectas: las siguientes incorrectas se responden con retraso',
+        '{ip} introdujo demasiadas contraseñas de administración incorrectas: las siguientes desde esa dirección se comprueban solo tras un retraso',
     'event.testAlertOk': 'Alerta de prueba enviada a {host}: correcta',
     'event.testAlertFailed': 'Alerta de prueba enviada a {host}: fallida',
     'event.times': plural('({count} vez)', '({count} veces)'),
@@ -702,7 +704,7 @@ export const es: Messages = {
     ),
     'status.check.lockout.title': 'Bloqueo tras intentos fallidos',
     'status.check.lockout.detail':
-        '{limit} claves, códigos o enlaces de invitación incorrectos desde una misma dirección en {minutes} minutos le bloquean el inicio de sesión durante el resto de esos {minutes} minutos; con IPv6 se bloquea un /56 o /48 entero cuando lo están varias de sus direcciones. Muchos intentos fallidos en un servicio desde muchas direcciones hacen que solo atienda un intento de inicio de sesión cada pocos segundos. Tras {limit} contraseñas de administración incorrectas, cada nueva contraseña incorrecta se responde con retraso; la contraseña correcta siempre funciona. Estas cifras son fijas.',
+        '{limit} claves, códigos o enlaces de invitación incorrectos desde una misma dirección en {minutes} minutos le bloquean el inicio de sesión durante el resto de esos {minutes} minutos; con IPv6 se bloquea un /56 o /48 entero cuando lo están varias de sus direcciones. Muchos intentos fallidos en un servicio desde muchas direcciones hacen que solo atienda un intento de inicio de sesión cada pocos segundos. Tras {limit} contraseñas de administración incorrectas desde una dirección, cada nueva contraseña desde ella, también la correcta, se comprueba solo tras un retraso; una dirección sin contraseñas incorrectas nunca espera. Estas cifras son fijas.',
     'unsaved.title': 'No guardado',
     'unsaved.body':
         'El cambio ya tiene efecto, pero no se pudo guardar en el archivo de estado, así que un reinicio de {product} lo desharía. El registro indica el motivo. Cuando la página Estado deje de decir que la última escritura falló, vuelva a hacerlo.',

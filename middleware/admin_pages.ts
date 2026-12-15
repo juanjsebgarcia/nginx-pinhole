@@ -452,10 +452,15 @@ const eventText = (i: I18n, event: ActivityEvent): Safe => {
             return th('event.inviteRevoked', { label, site });
         case 'invite_relinked':
             return th('event.inviteRelinked', { label, site });
+        // without an address: the summary of failures from many addresses
         case 'failed_attempt':
-            return h`${th('event.failedAttempt', { site, ip })}${times}`;
+            return event.ip === undefined
+                ? h`${th('event.failedAttemptMany', { site })}${times}`
+                : h`${th('event.failedAttempt', { site, ip })}${times}`;
         case 'admin_login_failed':
-            return h`${th('event.adminLoginFailed', { ip })}${times}`;
+            return event.ip === undefined
+                ? h`${th('event.adminLoginFailedMany')}${times}`
+                : h`${th('event.adminLoginFailed', { ip })}${times}`;
         case 'lockout':
             return th('event.lockout', { ip: event.ip ?? t('event.anAddress'), site });
         case 'admin_lockout':

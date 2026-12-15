@@ -95,6 +95,7 @@ try {
             trafficPort: settings.traffic?.port ?? null,
         },
         settings.admin?.language,
+        settings.admin?.hostnames ?? null,
     );
     // writes to the database once, with room to spare, so that one that cannot
     // be written (locked, read-only, a full disk) stops the start

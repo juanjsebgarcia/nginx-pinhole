@@ -1,4 +1,5 @@
 import type { Clock } from './time.ts';
+import { addCapped } from './traffic.ts';
 
 // What the charts on the admin pages are drawn from: requests and bytes per
 // site and per key, in fixed 5-minute buckets for the last 24 hours, and the
@@ -115,13 +116,13 @@ export class History {
             const series = map.get(id) ?? new Series(this.#upload);
             series.advance(bucket);
             const slot = bucket % BUCKET_COUNT;
-            series.requests[slot] = (series.requests[slot] ?? 0) + requests;
-            series.bytes[slot] = (series.bytes[slot] ?? 0) + bytes;
-            series.totalRequests += requests;
-            series.totalBytes += bytes;
+            series.requests[slot] = addCapped(series.requests[slot] ?? 0, requests);
+            series.bytes[slot] = addCapped(series.bytes[slot] ?? 0, bytes);
+            series.totalRequests = addCapped(series.totalRequests, requests);
+            series.totalBytes = addCapped(series.totalBytes, bytes);
             if (series.up) {
-                series.up[slot] = (series.up[slot] ?? 0) + up;
-                series.totalUp += up;
+                series.up[slot] = addCapped(series.up[slot] ?? 0, up);
+                series.totalUp = addCapped(series.totalUp, up);
             }
             touch(map, id, series, max);
         };
@@ -146,9 +147,9 @@ export class History {
             const bucket = Math.floor(point.at / BUCKET_MS);
             if (bucket > now || bucket <= now - BUCKET_COUNT) continue;
             const slot = bucket % BUCKET_COUNT;
-            series.requests[slot] = (series.requests[slot] ?? 0) + point.requests;
-            series.bytes[slot] = (series.bytes[slot] ?? 0) + point.bytes;
-            if (series.up) series.up[slot] = (series.up[slot] ?? 0) + point.up;
+            series.requests[slot] = addCapped(series.requests[slot] ?? 0, point.requests);
+            series.bytes[slot] = addCapped(series.bytes[slot] ?? 0, point.bytes);
+            if (series.up) series.up[slot] = addCapped(series.up[slot] ?? 0, point.up);
         }
         series.totalRequests = totals.requests;
         series.totalBytes = totals.bytes;

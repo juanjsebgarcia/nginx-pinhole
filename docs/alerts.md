@@ -132,7 +132,7 @@ In Pinhole:
 |---|---|---|
 | `login` | An IP address was admitted with a key. It says so when the key is used from a new network or a new country. | default; high for a new network or country |
 | `failures` | One address made 10 wrong key, code or invite attempts in 10 minutes and is now [locked out](how-it-works.md#guessing-is-limited). | high |
-| `admin_lockout` | One address gave 10 wrong admin passwords in 10 minutes; further wrong ones from it are answered slowly. | high |
+| `admin_lockout` | One address gave 10 wrong admin passwords in 10 minutes; every further password from it, the right one too, is checked only after a delay. | high |
 | `logout` | A visitor used `?LOGOUT`. | low |
 | `invite_created` | An [invite](invites.md) was made. | low |
 | `invite_redeemed` | An invite was opened for the first time. | default |

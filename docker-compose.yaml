@@ -1,6 +1,6 @@
 services:
   nginx-pinhole:
-    image: ghcr.io/juanjsebgarcia/nginx-pinhole:latest
+    image: ghcr.io/juanjsebgarcia/nginx-pinhole:latest # the latest release; :edge follows master
     container_name: nginx-pinhole # runtime container name
     hostname: nginx-pinhole # name to be found as on docker networks
     init: true # docker init to handle signals and reap processes

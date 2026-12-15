@@ -295,9 +295,12 @@ export const fi: Messages = {
     'event.inviteRelinked': 'Kutsulle {b}{label}{/b} luotiin uusi linkki palveluun {site}',
     'event.failedAttempt': 'Palvelussa {site} kokeiltiin väärää avainta tai koodia osoitteesta {ip}',
     'event.adminLoginFailed': 'Väärää hallintasalasanaa kokeiltiin osoitteesta {ip}',
+    'event.failedAttemptMany': 'Palvelussa {site} kokeiltiin vääriä avaimia tai koodeja monesta osoitteesta',
+    'event.adminLoginFailedMany': 'Vääriä hallintasalasanoja kokeiltiin monesta osoitteesta',
     'event.lockout':
         '{ip} arvasi liian monta kertaa väärin palvelussa {site}, ja sen kirjautuminen on lukittu joksikin aikaa',
-    'event.adminLockout': '{ip} antoi liian monta väärää hallintasalasanaa: seuraaviin vääriin vastataan hitaasti',
+    'event.adminLockout':
+        '{ip} antoi liian monta väärää hallintasalasanaa: sen seuraavat salasanat tarkistetaan vasta viiveen jälkeen',
     'event.testAlertOk': 'Testihälytys lähetetty kohteeseen {host}: OK',
     'event.testAlertFailed': 'Testihälytys lähetetty kohteeseen {host}: epäonnistui',
     'event.times': { one: '({count} kerta)', other: '({count} kertaa)' },
@@ -714,7 +717,7 @@ export const fi: Messages = {
     },
     'status.check.lockout.title': 'Lukitus väärien arvausten jälkeen',
     'status.check.lockout.detail':
-        '{limit} väärää avainta, koodia tai kutsulinkkiä samasta osoitteesta {minutes} minuutin sisällä lukitsee osoitteen kirjautumisen näiden {minutes} minuutin loppuajaksi; IPv6:lla koko /56 tai /48 lukitaan, kun useampi sen osoitteista on lukittu. Monta väärää yritystä samaan palveluun monesta osoitteesta saa palvelun käsittelemään vain yhden kirjautumisyrityksen muutaman sekunnin välein. {limit} väärän hallintasalasanan jälkeen jokaiseen seuraavaan väärään vastataan hitaasti; oikea salasana toimii aina. Nämä luvut ovat kiinteitä.',
+        '{limit} väärää avainta, koodia tai kutsulinkkiä samasta osoitteesta {minutes} minuutin sisällä lukitsee osoitteen kirjautumisen näiden {minutes} minuutin loppuajaksi; IPv6:lla koko /56 tai /48 lukitaan, kun useampi sen osoitteista on lukittu. Monta väärää yritystä samaan palveluun monesta osoitteesta saa palvelun käsittelemään vain yhden kirjautumisyrityksen muutaman sekunnin välein. Kun samasta osoitteesta on annettu {limit} väärää hallintasalasanaa, jokainen sen seuraava salasana, myös oikea, tarkistetaan vasta viiveen jälkeen; osoite, josta ei ole annettu vääriä salasanoja, ei koskaan joudu odottamaan. Nämä luvut ovat kiinteitä.',
     'unsaved.title': 'Ei tallennettu',
     'unsaved.body':
         'Muutos on voimassa, mutta sitä ei voitu tallentaa tilatiedostoon, joten jos {product} käynnistetään uudelleen, muutos kumoutuu. Syy näkyy lokista. Kun Tila-sivu ei enää kerro viimeisimmän kirjoituksen epäonnistuneen, tee muutos uudelleen.',
